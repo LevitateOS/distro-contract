@@ -22,13 +22,19 @@ adding it to the type and the file.
   `contract.artifacts`: `<os_id>-x86_64-<product>.iso`, the live UKIs by role,
   `filesystem.erofs`, ...), so no file spells them. There is no unvalidated
   load.
-- `registry`: `ProductId` and `ScenarioId` (build-preflight, test-live-ssh,
-  test-install-base, install, test-installed-boot, automated-login, runtime,
-  other-root, desktop-boot, login), the products and scenarios every variant has, each
+- `registry`: `ProductId` (test-base-rootfs, test-live-ssh, test-install-base,
+  release, test-release, test-installed-boot; test-release is the release's
+  parts with the test initramfs, `parts_product()`) and `ScenarioId`
+  (build-preflight, test-live-ssh, test-install-base, install,
+  test-installed-boot, automated-login, runtime, other-root, desktop-boot,
+  login, release-media, busybox-reproducible and the update and machine-state
+  scenarios), the
+  products and scenarios every variant has, each
   named once with its title, parent, release flag, inputs and order. The builder, xtask and install-tests name none of their own.
 - `contract.live`, `contract.installed`: what the variant adds to the shared
-  lists; `live_services()`/`live_service_units()`,
-  `live_tools()` and `installed_tools()` give the whole lists.
+  lists; `live_tools()` and `installed_tools()` give the whole lists. No live
+  service is in the contract: release media start no sshd, and test media
+  enable it through their test tree (distro-builder's `TEST_SERVICES`).
 - `contract.profile`: the variant's `[profile]` (`distro_profile::Profile`,
   re-exported as `profile`): package backend, init system, libc, privilege
   tool, desktop and kernel line. Every live tool is built for the libc. The

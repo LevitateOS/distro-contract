@@ -147,6 +147,43 @@ pub struct RunManifest {
     pub release_input: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub install_input: Option<PathBuf>,
+    /// Install runs: how the install was driven. Missing means the tools, which is what
+    /// every run written before the field existed did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub driver: Option<InstallDriver>,
+}
+
+/// How an install run installed: the shipped tools run over SSH (`tools`, fast, the
+/// default), or the install screen's apps driven key by key the way a person does (`ui`,
+/// which also creates the user `scenario`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum InstallDriver {
+    #[default]
+    Tools,
+    Ui,
+}
+
+impl InstallDriver {
+    pub const ALL: [InstallDriver; 2] = [InstallDriver::Tools, InstallDriver::Ui];
+
+    /// The name the CLIs and the gate matrix take, and the manifest's value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Tools => "tools",
+            Self::Ui => "ui",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|driver| driver.as_str() == name)
+    }
+}
+
+impl std::fmt::Display for InstallDriver {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
 }
 
 impl RunManifest {
@@ -176,6 +213,9 @@ pub enum Missing {
     ReleaseIso { distro: String, product: ProductId },
     /// No successful install run whose disk is still there.
     InstallRun { distro: String },
+    /// No successful install run made through the install screen (`driver: ui`) of this
+    /// mode and flavour, which a scenario that logs in as the user `scenario` needs.
+    UiInstallRun { distro: String, mode: String, flavour: String },
 }
 
 impl std::fmt::Display for Missing {
@@ -187,6 +227,11 @@ impl std::fmt::Display for Missing {
             Self::InstallRun { distro } => {
                 write!(f, "{distro} has no successful install run with its disk")
             }
+            Self::UiInstallRun { distro, mode, flavour } => write!(
+                f,
+                "{distro} has no successful {flavour} {mode} install made through the install screen (driver ui), \
+                 the only kind that has the user `scenario`"
+            ),
         }
     }
 }
@@ -223,6 +268,7 @@ impl Run {
                 flavour: None,
                 release_input: None,
                 install_input: None,
+                driver: None,
             },
         };
         run.save()?;

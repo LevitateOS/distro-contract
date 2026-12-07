@@ -338,13 +338,6 @@ pub fn mode_only_app_files(app: &[&'static str]) -> Vec<&'static str> {
 }
 
 impl ConformanceContract {
-    /// The init system's units every live boot runs: sshd. (NetworkManager
-    /// comes with the `network` group the live overlay carries, whose own
-    /// configuration enables it.)
-    pub fn live_service_units(&self) -> Vec<String> {
-        vec!["sshd".to_string()]
-    }
-
     /// The commands every installed system has, A/B or mutable: its privilege
     /// tool, every system's commands, the base's own tools ([`BASE_TOOLS`]:
     /// recab, which only an A/B system uses), and with the desktop flavour the

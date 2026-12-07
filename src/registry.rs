@@ -12,17 +12,23 @@ pub enum ProductId {
     TestLiveSsh,
     TestInstallBase,
     Release,
+    /// The release built from the release's own parts, with the test
+    /// initramfs (serial test shell, sshd, boot injection): what the desktop
+    /// scenarios boot, since release media carry no test hooks.
+    TestRelease,
     TestInstalledBoot,
 }
 
 impl ProductId {
     /// Every product. Each is the base system plus an overlay; the builder
-    /// makes both as cached parts, so no product is built on another.
-    pub const ALL: [ProductId; 5] = [
+    /// makes both as cached parts, so no product is built on another
+    /// (test-release links the release's, [`parts_product`](Self::parts_product)).
+    pub const ALL: [ProductId; 6] = [
         ProductId::TestBaseRootfs,
         ProductId::TestLiveSsh,
         ProductId::TestInstallBase,
         ProductId::Release,
+        ProductId::TestRelease,
         ProductId::TestInstalledBoot,
     ];
 
@@ -33,6 +39,7 @@ impl ProductId {
             Self::TestLiveSsh => "test-live-ssh",
             Self::TestInstallBase => "test-install-base",
             Self::Release => "release",
+            Self::TestRelease => "test-release",
             Self::TestInstalledBoot => "test-installed-boot",
         }
     }
@@ -44,6 +51,7 @@ impl ProductId {
             Self::TestLiveSsh => "Test Live SSH",
             Self::TestInstallBase => "Test Install Base",
             Self::Release => "Release",
+            Self::TestRelease => "Test Release",
             Self::TestInstalledBoot => "Test Installed Boot",
         }
     }
@@ -55,8 +63,18 @@ impl ProductId {
     /// the same base system.
     pub fn flavour(self) -> Flavour {
         match self {
-            Self::Release => Flavour::Desktop,
+            Self::Release | Self::TestRelease => Flavour::Desktop,
             _ => Flavour::Base,
+        }
+    }
+
+    /// The product whose system and overlay parts this one is built from:
+    /// `release` for test-release (the same rootfs and overlay, so no package
+    /// is built or fetched twice), and the product itself otherwise.
+    pub fn parts_product(self) -> Self {
+        match self {
+            Self::TestRelease => Self::Release,
+            product => product,
         }
     }
 
@@ -138,12 +156,29 @@ pub enum ScenarioId {
     SettingsFallback,
     OtherRootGuard,
     MachineStateMutable,
+    InterruptedChange,
+    ReleaseMedia,
+    BusyboxReproducible,
+    AbBadBootFiles,
+    AbHeldBack,
+    AbUnhealthyOther,
+    AbLock,
+    FirmwareEntryPrepopulated,
+    SharedEspForeignFallback,
+    LoaderRefresh,
+    LoaderRefreshSameVersion,
+    LoaderRefreshUserEntry,
+    EspChecks,
+    BootOtherNoEfivars,
+    EspPrivate,
+    Session,
+    GuestSession,
 }
 
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 21] = [
+    pub const ALL: [ScenarioId; 38] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -165,6 +200,23 @@ impl ScenarioId {
         ScenarioId::SettingsFallback,
         ScenarioId::OtherRootGuard,
         ScenarioId::MachineStateMutable,
+        ScenarioId::InterruptedChange,
+        ScenarioId::ReleaseMedia,
+        ScenarioId::BusyboxReproducible,
+        ScenarioId::AbBadBootFiles,
+        ScenarioId::AbHeldBack,
+        ScenarioId::AbUnhealthyOther,
+        ScenarioId::AbLock,
+        ScenarioId::FirmwareEntryPrepopulated,
+        ScenarioId::SharedEspForeignFallback,
+        ScenarioId::LoaderRefresh,
+        ScenarioId::LoaderRefreshSameVersion,
+        ScenarioId::LoaderRefreshUserEntry,
+        ScenarioId::EspChecks,
+        ScenarioId::BootOtherNoEfivars,
+        ScenarioId::EspPrivate,
+        ScenarioId::Session,
+        ScenarioId::GuestSession,
     ];
 
     /// The name the CLIs take, and the scenario's state and output key.
@@ -191,6 +243,23 @@ impl ScenarioId {
             Self::SettingsFallback => "settings-fallback",
             Self::OtherRootGuard => "other-root-guard",
             Self::MachineStateMutable => "machine-state-mutable",
+            Self::InterruptedChange => "interrupted-change",
+            Self::ReleaseMedia => "release-media",
+            Self::BusyboxReproducible => "busybox-reproducible",
+            Self::AbBadBootFiles => "ab-bad-boot-files",
+            Self::AbHeldBack => "ab-held-back",
+            Self::AbUnhealthyOther => "ab-unhealthy-other",
+            Self::AbLock => "ab-lock",
+            Self::FirmwareEntryPrepopulated => "firmware-entry-prepopulated",
+            Self::SharedEspForeignFallback => "shared-esp-foreign-fallback",
+            Self::LoaderRefresh => "loader-refresh",
+            Self::LoaderRefreshSameVersion => "loader-refresh-same-version",
+            Self::LoaderRefreshUserEntry => "loader-refresh-user-entry",
+            Self::EspChecks => "esp-checks",
+            Self::BootOtherNoEfivars => "boot-other-no-efivars",
+            Self::EspPrivate => "esp-private",
+            Self::Session => "session",
+            Self::GuestSession => "guest-session",
         }
     }
 
@@ -217,6 +286,23 @@ impl ScenarioId {
             Self::SettingsFallback => "Settings Fallback",
             Self::OtherRootGuard => "Other Root Guard",
             Self::MachineStateMutable => "Machine State Mutable",
+            Self::InterruptedChange => "Interrupted Change",
+            Self::ReleaseMedia => "Release Media",
+            Self::BusyboxReproducible => "Busybox Reproducible",
+            Self::AbBadBootFiles => "A/B Bad Boot Files",
+            Self::AbHeldBack => "A/B Held Back",
+            Self::AbUnhealthyOther => "A/B Unhealthy Other",
+            Self::AbLock => "A/B Lock",
+            Self::FirmwareEntryPrepopulated => "Firmware Entry Prepopulated",
+            Self::SharedEspForeignFallback => "Shared ESP Foreign Fallback",
+            Self::LoaderRefresh => "Loader Refresh",
+            Self::LoaderRefreshSameVersion => "Loader Refresh Same Version",
+            Self::LoaderRefreshUserEntry => "Loader Refresh User Entry",
+            Self::EspChecks => "ESP Checks",
+            Self::BootOtherNoEfivars => "Boot Other Without EFI Variables",
+            Self::EspPrivate => "ESP Private",
+            Self::Session => "Session",
+            Self::GuestSession => "Guest Session",
         }
     }
 
@@ -243,7 +329,7 @@ impl ScenarioId {
                 "on an A/B install, a change written into the unlocked other root boots with boot-other and becomes the default after it started; copy makes the roots equal; an other root that does not finish starting falls back to the previous root"
             }
             Self::DesktopBoot => {
-                "the release ISO boots to the installer with the default software set it installs through Recipe"
+                "the test-release ISO (the release's parts with the test initramfs) boots to the installer with the default software set it installs through Recipe"
             }
             Self::Login => {
                 "on a desktop install with reclogin, the login screen runs on console 7 (reclogind, the greeter as reclogin), no SDDM is left, and console 1 keeps its text login"
@@ -278,17 +364,70 @@ impl ScenarioId {
             Self::MachineStateMutable => {
                 "on a mutable install, the machine-state setting changes work and survive a restart, and recab status says the system is not A/B"
             }
+            Self::InterruptedChange => {
+                "on a mutable install, a recipe --system install whose power is cut early in staging, in committing and after the receipt is written is reported as interrupted after the restart; recover undoes or finishes it, the root equals the state before or after, the services are clean; recover from the install medium (--root /mnt) does the same"
+            }
+            Self::BusyboxReproducible => {
+                "with no VM: busybox-static builds twice from this checkout to the same SHA-256, and once more to it from the release's mirrored busybox and musl tarballs and build tar alone"
+            }
+            Self::ReleaseMedia => {
+                "the release ISO itself ignores a BOOT_INJECT medium: no SSH login with its key, no injected keys, no sshd, no serial test profile, no forced video mode; the live-help way (add a key, start sshd) gives an SSH login"
+            }
+            Self::AbBadBootFiles => {
+                "on an A/B install, a trial of the other root whose initramfs is for another kernel release restarts by itself into the default; after a role swap only the other root's entries carry the trial option; with the default on a missing entry neither does and recab started stays for repair"
+            }
+            Self::AbHeldBack => {
+                "on an A/B install, a trial of the other root with a service that failed nowhere before finishes but is held back (not the default); copy, update and Recipe's system changes refuse; the next start goes back; recab keep during startup makes it the default and writes the baseline when startup ends"
+            }
+            Self::AbUnhealthyOther => {
+                "on an A/B install, an other root with a broken filesystem or an unfinished Recipe write is unhealthy after recab started: boot-other refuses with the reason, --unchecked picks it, status reads the cached checks without e2fsck"
+            }
+            Self::Session => {
+                "on a desktop install made through the install screen, the user `scenario` logs in at the login screen through the VM's keyboard: a session for the user starts with the desktop (Plasma, or LXQt on XLibre), PipeWire and WirePlumber; sudo or doas asks for the password and takes it; a wrong password starts no session; the same checks fail while the login screen still shows"
+            }
+            Self::GuestSession => {
+                "on a desktop install, guest = on and autologin = guest start an active local guest session on a tmpfs home that polkit refuses system network settings, time and other system actions and allows network control and mounting; a polkit rule file read before the guest's turns the guest off at start and at the next guest login, as does a changed copy of the guest's rule in /etc, until guest_rules_check = off; ending the guest leaves nothing of uid 60600. On a 1.0 install (the old rule name) it checks the hole instead: system network settings and the time zone allowed for the guest"
+            }
+            Self::AbLock => {
+                "on an A/B install, recab copy waits for a running recipe --system install, naming it, and copies after it ends; afterwards no process keeps recab's lock"
+            }
+            Self::FirmwareEntryPrepopulated => {
+                "with a foreign Boot0000 first in the UEFI variables (a program that powers the VM off), the install boots; its firmware entry is first and the foreign one second and unchanged; the entry read from the VARS file is the load option for this ESP named after the OS"
+            }
+            Self::SharedEspForeignFallback => {
+                "an install beside another system's EFI/BOOT/BOOTX64.EFI keeps it byte-identical and starts through its own entry; with efivarfs read-only recsetup is refused (nothing would start the system), and --take-fallback keeps it as BOOTX64.EFI.<ID>-saved and boots"
+            }
+            Self::LoaderRefresh => {
+                "the published 1.0, updated to a build with a newer systemd-boot: nothing changes before the new root started; then the loader in EFI/<ID>/ with 1.0's as .previous, two firmware entries in order, EFI/systemd/ gone, the fallback the new loader; an older loader never comes back"
+            }
+            Self::LoaderRefreshSameVersion => {
+                "the published 1.0, updated to a build carrying 1.0's own systemd-boot: the loader moves into EFI/<ID>/, every firmware entry names a file that exists, and the system boots through its entry with EFI/BOOT/BOOTX64.EFI deleted"
+            }
+            Self::LoaderRefreshUserEntry => {
+                "on the published 1.0 with a hand-made Boot0005 for EFI/systemd/systemd-bootx64.efi put first, the update's refresh repoints it at EFI/<ID>/ in its place and no entry names a missing file"
+            }
+            Self::EspChecks => {
+                "recsetup refuses a /boot that is not mounted, on ext4, or vfat of partition type Linux data with the stated text; --esp-type-any passes the last, and that mutable install updates, and recboot refresh only warns about the type"
+            }
+            Self::BootOtherNoEfivars => {
+                "on an A/B install with efivarfs read-only, recab boot-other exits 20 with the boot-menu line, recab update finishes with next_boot choose-in-menu, the root picked in the menu by send-key boots and becomes the default through loader.conf"
+            }
+            Self::EspPrivate => {
+                "a new install mounts the ESP with fmask=0077,dmask=0077; from the published 1.0, mutable gets its fstab rewritten once by recboot refresh, A/B gets the private mount with the second update"
+            }
         }
     }
 
     /// Installed checks select the exact requested system flavour; live-only
     /// scenarios retain the product whose capability they explicitly exercise.
+    /// The desktop flavour boots test-release: the release's parts with the
+    /// test initramfs the harness logs in through.
     pub fn input_for(self, flavour: Flavour) -> ScenarioInput {
         if flavour == Flavour::Desktop
             && matches!(self, Self::Install | Self::InstallGuards | Self::BuildPreflight)
         {
             ScenarioInput {
-                iso: Some(ProductId::Release),
+                iso: Some(ProductId::TestRelease),
                 install_run: false,
             }
         } else {
@@ -306,7 +445,11 @@ impl ScenarioId {
             Self::TestInstallBase | Self::Install | Self::InstallGuards => {
                 iso(ProductId::TestInstallBase)
             }
-            Self::DesktopBoot => iso(ProductId::Release),
+            Self::DesktopBoot => iso(ProductId::TestRelease),
+            // The shipped medium itself, never a test build of it.
+            Self::ReleaseMedia => iso(ProductId::Release),
+            // The release run whose sources.json names the source files; no VM.
+            Self::BusyboxReproducible => iso(ProductId::Release),
             Self::TestInstalledBoot
             | Self::AutomatedLogin
             | Self::Runtime
@@ -316,7 +459,13 @@ impl ScenarioId {
             | Self::Release10CacheWorkaround
             | Self::MachineState
             | Self::SettingsFallback
-            | Self::MachineStateMutable => {
+            | Self::MachineStateMutable
+            | Self::AbBadBootFiles
+            | Self::AbHeldBack
+            | Self::AbUnhealthyOther
+            | Self::AbLock
+            | Self::Session
+            | Self::GuestSession => {
                 ScenarioInput {
                     iso: None,
                     install_run: true,
@@ -332,12 +481,33 @@ impl ScenarioId {
             Self::Update => iso(ProductId::Release),
             // The release the machine-state updates apply, or the guard serves:
             // the newest local release build.
+            // The install medium the rescue boots with the installed disk.
+            Self::InterruptedChange => ScenarioInput {
+                iso: Some(ProductId::TestInstallBase),
+                install_run: true,
+            },
             Self::MachineStateUpdate | Self::MachineState10 | Self::OtherRootGuard => {
                 ScenarioInput {
                     iso: Some(ProductId::Release),
                     install_run: true,
                 }
             }
+            // Fresh installs from the install medium onto disks and UEFI
+            // variables the scenario prepares; esp-checks also serves the
+            // newest local release build to its install.
+            Self::FirmwareEntryPrepopulated | Self::SharedEspForeignFallback | Self::EspChecks => {
+                iso(ProductId::TestInstallBase)
+            }
+            // The published 1.0, installed by the scenario, updates to the
+            // newest local release build.
+            Self::LoaderRefresh | Self::LoaderRefreshSameVersion | Self::LoaderRefreshUserEntry => {
+                iso(ProductId::Release)
+            }
+            // The install run, and the newest local release build it updates to.
+            Self::BootOtherNoEfivars | Self::EspPrivate => ScenarioInput {
+                iso: Some(ProductId::Release),
+                install_run: true,
+            },
         }
     }
 
@@ -350,8 +520,17 @@ impl ScenarioId {
         )
     }
 
-    /// Whether `test all` runs the scenario. desktop-boot does not: its
-    /// input, the release ISO, is a build of its own (its overlay carries the
+    /// Whether the scenario needs an install made through the install screen
+    /// (`driver: ui`), the only kind that has the user `scenario`; every other
+    /// installed-system scenario takes an install of either driver.
+    pub fn needs_ui_driver(self) -> bool {
+        matches!(self, Self::Session)
+    }
+
+    /// Whether `test all` runs the scenario. release-media does: it boots the
+    /// real release ISO, and is reported missing until one is built.
+    /// desktop-boot does not: its input, the test-release ISO, is a build of
+    /// its own (its overlay, the release's, carries the
     /// default set's recipes and every package they pin) that the base loop
     /// never makes, so `test all` would always report it missing. It runs by
     /// name: `cargo xtask test desktop-boot <distro>`. login does not either:
@@ -366,7 +545,20 @@ impl ScenarioId {
     /// build with a higher serial; it runs by name, once per `--mode`.
     /// machine-state-update and other-root-guard need a release build (the
     /// guard also reaches GitHub through Recipe), and machine-state-1.0 an
-    /// install of the published 1.0; they run by name.
+    /// install of the published 1.0; they run by name. busybox-reproducible
+    /// builds busybox three times and downloads the release's source files
+    /// from GitHub; it runs by name. interrupted-change needs a mutable
+    /// install (`--mode mutable`) and downloads a catalog program; it runs by
+    /// name. ab-held-back and ab-lock install a catalog program through Recipe
+    /// (GitHub); they run by name. session needs a desktop install made
+    /// through the install screen (`--driver ui`), which the base loop never
+    /// makes; it runs by name and in the gate (`testing/gate.toml`).
+    /// guest-session needs a desktop install (`--flavour desktop`); it runs
+    /// by name.
+    /// The UEFI boot chain scenarios (firmware-entry-prepopulated,
+    /// shared-esp-foreign-fallback, loader-refresh*, esp-checks,
+    /// boot-other-no-efivars, esp-private) need virt-fw-vars on the host, a
+    /// release build or the published 1.0 from GitHub; they run by name.
     pub fn in_test_all(self) -> bool {
         !matches!(
             self,
@@ -379,6 +571,20 @@ impl ScenarioId {
                 | Self::MachineStateUpdate
                 | Self::MachineState10
                 | Self::OtherRootGuard
+                | Self::BusyboxReproducible
+                | Self::InterruptedChange
+                | Self::AbHeldBack
+                | Self::AbLock
+                | Self::FirmwareEntryPrepopulated
+                | Self::SharedEspForeignFallback
+                | Self::LoaderRefresh
+                | Self::LoaderRefreshSameVersion
+                | Self::LoaderRefreshUserEntry
+                | Self::EspChecks
+                | Self::BootOtherNoEfivars
+                | Self::EspPrivate
+                | Self::Session
+                | Self::GuestSession
         )
     }
 }
