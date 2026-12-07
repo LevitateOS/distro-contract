@@ -53,7 +53,7 @@ adding it to the type and the file.
   recipe checks;
   test-live-ssh SSH, live services, locale and merged-/usr wiring), returning `Vec<Violation>`.
 - `schema::*`: `ConformanceContract` and its parts; `CONTRACT_SCHEMA_VERSION`
-  (`12`). `[desktop]` names the default software set (`recipes`, group recipes
+  (`13`). `[desktop]` names the default software set (`recipes`, group recipes
   of `recipes/` installed through Recipe during the installation) and what
   those recipes and the desktop apps are locked and built from; no image
   carries them.

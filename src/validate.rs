@@ -176,9 +176,15 @@ pub(crate) fn validate(
             format!("must be the https:// URL of this release's notes, got {notes:?}"),
         );
     }
-    if let Some(url) = &c.identity.home_url {
-        if !url.starts_with("https://") || url.contains(char::is_whitespace) || url.contains('"') {
-            ck.fail("identity.home_url", format!("must be an https:// URL, got {url:?}"));
+    for (field, url) in [
+        ("identity.home_url", &c.identity.home_url),
+        ("identity.bug_report_url", &c.identity.bug_report_url),
+        ("identity.support_url", &c.identity.support_url),
+    ] {
+        if let Some(url) = url {
+            if !url.starts_with("https://") || url.contains(char::is_whitespace) || url.contains('"') {
+                ck.fail(field, format!("must be an https:// URL, got {url:?}"));
+            }
         }
     }
 

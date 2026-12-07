@@ -173,12 +173,15 @@ pub enum ScenarioId {
     EspPrivate,
     Session,
     GuestSession,
+    ChannelTrust,
+    ChannelCompat10,
+    UpdateBridge,
 }
 
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 38] = [
+    pub const ALL: [ScenarioId; 41] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -217,6 +220,9 @@ impl ScenarioId {
         ScenarioId::EspPrivate,
         ScenarioId::Session,
         ScenarioId::GuestSession,
+        ScenarioId::ChannelTrust,
+        ScenarioId::ChannelCompat10,
+        ScenarioId::UpdateBridge,
     ];
 
     /// The name the CLIs take, and the scenario's state and output key.
@@ -260,6 +266,9 @@ impl ScenarioId {
             Self::EspPrivate => "esp-private",
             Self::Session => "session",
             Self::GuestSession => "guest-session",
+            Self::ChannelTrust => "channel-trust",
+            Self::ChannelCompat10 => "channel-compat-1.0",
+            Self::UpdateBridge => "update-bridge",
         }
     }
 
@@ -303,6 +312,9 @@ impl ScenarioId {
             Self::EspPrivate => "ESP Private",
             Self::Session => "Session",
             Self::GuestSession => "Guest Session",
+            Self::ChannelTrust => "Channel Trust",
+            Self::ChannelCompat10 => "Channel Compat 1.0",
+            Self::UpdateBridge => "Update Bridge",
         }
     }
 
@@ -389,7 +401,7 @@ impl ScenarioId {
                 "on a desktop install, guest = on and autologin = guest start an active local guest session on a tmpfs home that polkit refuses system network settings, time and other system actions and allows network control and mounting; a polkit rule file read before the guest's turns the guest off at start and at the next guest login, as does a changed copy of the guest's rule in /etc, until guest_rules_check = off; ending the guest leaves nothing of uid 60600. On a 1.0 install (the old rule name) it checks the hole instead: system network settings and the time zone allowed for the guest"
             }
             Self::AbLock => {
-                "on an A/B install, recab copy waits for a running recipe --system install, naming it, and copies after it ends; afterwards no process keeps recab's lock"
+                "on an A/B install, recab copy waits for a running recipe --system install, naming it, and copies after it ends; while a Recipe build runs a program in Ginux no guest descendant (CLI, guard or helper) inherits recab's lock, and after Recipe ends no process keeps it and recab copy takes it at once"
             }
             Self::FirmwareEntryPrepopulated => {
                 "with a foreign Boot0000 first in the UEFI variables (a program that powers the VM off), the install boots; its firmware entry is first and the foreign one second and unchanged; the entry read from the VARS file is the load option for this ESP named after the OS"
@@ -414,6 +426,15 @@ impl ScenarioId {
             }
             Self::EspPrivate => {
                 "a new install mounts the ESP with fmask=0077,dmask=0077; from the published 1.0, mutable gets its fstab rewritten once by recboot refresh, A/B gets the private mount with the second update"
+            }
+            Self::ChannelTrust => {
+                "with no VM: the built recupdate accepts a fresh, an expired and a stale channel with the stated warning, refuses a channel signed only by a withdrawn key until --trust-revoked-key or its environment names that key, applies the root-only revocation list with its serial and root-key rules, reports channel errors (not offline) in available.json, and verifies fetch-parts --from offline with the floor and its date; the published 1.0 recupdate still accepts the withdrawn key and records no channel error. A resumed apply needs root and runs in the VM scenarios, not here"
+            }
+            Self::ChannelCompat10 => {
+                "with no VM: the published <os>-1 recupdate accepts a channel written the new way (channel, keys, source) and a bridge.json address, refuses a two-line .sig, and the keys of that base verify the current public channel and its release"
+            }
+            Self::UpdateBridge => {
+                "a published 1.0 installed in either mode updates through the old-key-signed release asset, and a fresh 1.0 install does the same through bridge.json; the updated system follows a channel signed only by the new key; a fetched release is verified with the network off; the old recab beside the new recupdate refuses an unchecked revocation list and goes on with RECUPDATE_SKIP_REVOCATION_CHECK=1; a 1.1 ISO installs with the old key retired (its old-key-signed medium and old, new and root keys in the base), and again after its revocation online and with the parts from a local folder"
             }
         }
     }
@@ -508,6 +529,14 @@ impl ScenarioId {
                 iso: Some(ProductId::Release),
                 install_run: true,
             },
+            // The published 1.0 it installs and the newest local release build it updates
+            // to; the scenario downloads and installs both itself.
+            Self::UpdateBridge => iso(ProductId::Release),
+            // Host scenarios: no VM, no ISO and no install run.
+            Self::ChannelTrust | Self::ChannelCompat10 => ScenarioInput {
+                iso: None,
+                install_run: false,
+            },
         }
     }
 
@@ -559,6 +588,14 @@ impl ScenarioId {
     /// shared-esp-foreign-fallback, loader-refresh*, esp-checks,
     /// boot-other-no-efivars, esp-private) need virt-fw-vars on the host, a
     /// release build or the published 1.0 from GitHub; they run by name.
+    /// update-bridge installs the published 1.0 from GitHub and several 1.1
+    /// media, so it needs the network and a long run; it runs by name and in
+    /// the gate. channel-trust builds and runs the current recupdate with no
+    /// VM; channel-compat-1.0 downloads the published 1.0 bases. Both run by
+    /// name (`cargo xtask test channel-trust <distro>`). They are not forced
+    /// into `test all` because they download from GitHub and build or run
+    /// programs on the host; both 1.0 recupdates are static musl and run on a
+    /// glibc host.
     pub fn in_test_all(self) -> bool {
         !matches!(
             self,
@@ -585,6 +622,9 @@ impl ScenarioId {
                 | Self::EspPrivate
                 | Self::Session
                 | Self::GuestSession
+                | Self::ChannelTrust
+                | Self::ChannelCompat10
+                | Self::UpdateBridge
         )
     }
 }

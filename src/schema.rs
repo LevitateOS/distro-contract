@@ -31,6 +31,14 @@ pub struct DistroIdentity {
     /// an OS without one of its own leaves it out.
     #[serde(default)]
     pub home_url: Option<String>,
+    /// Where to report a bug (os-release `BUG_REPORT_URL`); left out when the
+    /// OS has no trackers of its own.
+    #[serde(default)]
+    pub bug_report_url: Option<String>,
+    /// Where to find help with the OS (os-release `SUPPORT_URL`); left out
+    /// when the OS has no help pages of its own.
+    #[serde(default)]
+    pub support_url: Option<String>,
     /// `os_id`; derived when the contract loads (not in the file).
     #[serde(skip)]
     pub default_hostname: String,
