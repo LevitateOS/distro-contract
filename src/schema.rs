@@ -280,14 +280,35 @@ pub fn locales() -> impl Iterator<Item = &'static str> {
 }
 
 /// The install tools the live ISO adds to the installed system's commands.
-/// recab is one: the A/B boot step puts it into an A/B target from here.
-pub const INSTALL_TOOLS: &[&str] = &["recpart", "recstrap", "recfstab", "recchroot", "recsetup", "recab"];
+pub const INSTALL_TOOLS: &[&str] = &["recpart", "recstrap", "recfstab", "recchroot", "recsetup"];
+
+/// The program every system's base carries beside Recipe and recupdate, on
+/// both install modes: recab (`usr/bin/recab`). It works only on an A/B
+/// system; on a mutable one every A/B command refuses. An update replaces it
+/// with the release's version, like every base file.
+pub const BASE_TOOLS: &[&str] = &["recab"];
+
+/// The recab app's and the Updater app's files that every system's base
+/// carries, on both install modes, as the compiled desktop apps' tree holds
+/// them: each app's program and polkit policy. The builder puts them into the
+/// system tree (`base_apps`), so `base.tar.zst` has them and every update
+/// replaces them. Without its launcher an app is offered to no one: only the
+/// matching kind of installation gets the launcher and icon, from the rest of
+/// [`AB_DESKTOP_APP_FILES`] and [`MUTABLE_DESKTOP_APP_FILES`].
+pub const BASE_DESKTOP_APP_FILES: &[&str] = &[
+    "usr/bin/recab-gui",
+    "usr/share/polkit-1/actions/org.levitateos.recab.policy",
+    "usr/bin/updater-gui",
+    "usr/share/polkit-1/actions/org.levitateos.updater.policy",
+];
 
 /// Every file of the recab desktop app, as the compiled desktop apps' tree
-/// holds them. Only an A/B system has the app: the release medium carries
-/// these files in recsetup's A/B-only tree (`install_tools::AB_ONLY_TREE`,
-/// at these paths below it), and the A/B boot step copies them into the
-/// target. A mutable install never has them.
+/// holds them. The program and the policy are in every base
+/// ([`BASE_DESKTOP_APP_FILES`]); the launcher and the icon
+/// ([`mode_only_app_files`]) are what the release medium carries in recsetup's
+/// A/B-only tree (`install_tools::AB_ONLY_TREE`, at these paths below it) and
+/// the A/B boot step copies into the target: a mutable install shows no recab
+/// app.
 pub const AB_DESKTOP_APP_FILES: &[&str] = &[
     "usr/bin/recab-gui",
     "usr/share/applications/org.levitateos.recab.desktop",
@@ -297,17 +318,24 @@ pub const AB_DESKTOP_APP_FILES: &[&str] = &[
 
 /// Every file of the Updater desktop app (`tools/gui/updater`), as the
 /// compiled desktop apps' tree holds them: the mirror image of
-/// [`AB_DESKTOP_APP_FILES`]. Only a mutable system has the app (an A/B system
-/// updates through recab): the release medium carries these files in
-/// recsetup's mutable-only tree (`install_tools::MUTABLE_ONLY_TREE`, at these
-/// paths below it), and the mutable boot step copies them into the target. An
-/// A/B install never has them.
+/// [`AB_DESKTOP_APP_FILES`]. The program and the policy are in every base;
+/// the launcher and the icon are what the release medium carries in recsetup's
+/// mutable-only tree (`install_tools::MUTABLE_ONLY_TREE`) and the mutable boot
+/// step copies into the target: an A/B install shows no Updater (it updates
+/// through recab).
 pub const MUTABLE_DESKTOP_APP_FILES: &[&str] = &[
     "usr/bin/updater-gui",
     "usr/share/applications/org.levitateos.updater.desktop",
     "usr/share/icons/hicolor/scalable/apps/org.levitateos.updater.svg",
     "usr/share/polkit-1/actions/org.levitateos.updater.policy",
 ];
+
+/// The files of `app` ([`AB_DESKTOP_APP_FILES`] or
+/// [`MUTABLE_DESKTOP_APP_FILES`]) that are not in every base: its launcher and
+/// icon, which only the matching kind of installation has.
+pub fn mode_only_app_files(app: &[&'static str]) -> Vec<&'static str> {
+    app.iter().copied().filter(|file| !BASE_DESKTOP_APP_FILES.contains(file)).collect()
+}
 
 impl ConformanceContract {
     /// The init system's units every live boot runs: sshd. (NetworkManager
@@ -318,13 +346,14 @@ impl ConformanceContract {
     }
 
     /// The commands every installed system has, A/B or mutable: its privilege
-    /// tool and every system's commands, and with the desktop flavour the
-    /// default set's (`desktop-command`). An A/B install also has recab, which
-    /// its boot step puts there.
+    /// tool, every system's commands, the base's own tools ([`BASE_TOOLS`]:
+    /// recab, which only an A/B system uses), and with the desktop flavour the
+    /// default set's (`desktop-command`).
     pub fn installed_tools(&self, flavour: Flavour) -> Vec<String> {
         let desktop = (flavour == Flavour::Desktop).then(desktop_commands).into_iter().flatten();
         std::iter::once(self.profile.privilege.as_str())
             .chain(system_commands())
+            .chain(BASE_TOOLS.iter().copied())
             .chain(desktop)
             .map(|tool| tool.to_string())
             .collect()

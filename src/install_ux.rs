@@ -25,7 +25,7 @@ pub const DOCS_PAGE: &str = "installation";
 /// flat and without the distro's name, so the two panes read as one screen.
 pub const DOCS_PANE: &str = "--pane";
 /// The helper TUI apps the live ISO carries besides the docs: commands typed in the left shell.
-pub const APPS: &[&str] = &["disk-plan", "base-system", "system-setup"];
+pub const APPS: &[&str] = &["disk-plan", "base-system", "system-setup", "boot-setup"];
 
 macro_rules! bin_dir {
     () => {
