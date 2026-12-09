@@ -23,15 +23,19 @@ pub struct BuildRuntimeArtifacts {
     pub kernel_modules: PathBuf,
 }
 
-/// The test-live-ssh outputs `validate_test_live_ssh_runtime` checks.
+/// The live products' outputs `validate_live_runtime` checks.
 #[derive(Debug, Clone)]
-pub struct TestLiveSshRuntimeArtifacts {
+pub struct LiveRuntimeArtifacts {
     pub rootfs_image: PathBuf,
     pub initramfs_live: PathBuf,
     pub overlay_image: PathBuf,
     pub live_overlay_dir: PathBuf,
     /// The rootfs tree the rootfs image was packed from.
     pub rootfs_source_dir: PathBuf,
+    /// The test tree beside a test medium's ISO (`<run-dir>/test-hooks`):
+    /// `Some` for the test products, whose live session enables sshd from it;
+    /// `None` for `release`, whose live media carry no test hooks.
+    pub test_hooks_dir: Option<PathBuf>,
 }
 
 fn is_file(path: &Path) -> bool {
@@ -109,12 +113,17 @@ pub fn validate_build_runtime(
     out.0
 }
 
-/// Check the live boot's rootfs and overlay for working SSH, the live
-/// services, a UTF-8 locale and (systemd) merged /usr, as the variant's
-/// profile (init, libc) has them.
-pub fn validate_test_live_ssh_runtime(
+/// Check a live product's boot images and its rootfs and overlay for working
+/// SSH, the live services, a UTF-8 locale and (systemd) merged /usr, as the
+/// variant's profile (init, libc) has them. A test medium enables sshd in its
+/// test tree (`test_hooks_dir`); a `release` live medium carries no test hooks
+/// (`distro_builder::release_media` enforces that), so it has no enablement. sshd's
+/// systemd `/run/sshd` tmpfiles policy is in the rootfs, from
+/// `usr/lib/tmpfiles.d/sshd.conf` or the system's own
+/// `etc/tmpfiles.d/sshd-local.conf`, or in the live overlay.
+pub fn validate_live_runtime(
     contract: &ConformanceContract,
-    artifacts: &TestLiveSshRuntimeArtifacts,
+    artifacts: &LiveRuntimeArtifacts,
 ) -> Vec<Violation> {
     let profile = &contract.profile;
     let mut out = Missing(Vec::new());
@@ -185,20 +194,32 @@ pub fn validate_test_live_ssh_runtime(
             &overlay.join("etc/systemd/system/multi-user.target.wants/NetworkManager.service"),
             "NetworkManager enablement symlink (the `network` group's, in the live overlay)",
         );
-        out.symlink(
-            &overlay.join("etc/systemd/system/multi-user.target.wants/sshd.service"),
-            "sshd enablement symlink",
-        );
+        if let Some(test_hooks) = &artifacts.test_hooks_dir {
+            out.symlink(
+                &test_hooks.join("etc/systemd/system/multi-user.target.wants/sshd.service"),
+                "sshd enablement symlink (in the test tree)",
+            );
+        }
         let tmpfiles = rootfs.join("usr/lib/tmpfiles.d/sshd.conf");
-        let local_tmpfiles = overlay.join("etc/tmpfiles.d/sshd-local.conf");
-        if !is_file(&tmpfiles) && !is_file(&local_tmpfiles) {
+        let local_tmpfiles = rootfs.join("etc/tmpfiles.d/sshd-local.conf");
+        let overlay_tmpfiles = overlay.join("etc/tmpfiles.d/sshd-local.conf");
+        if !is_file(&tmpfiles) && !is_file(&local_tmpfiles) && !is_file(&overlay_tmpfiles) {
             out.push(
                 tmpfiles.display().to_string(),
-                format!("missing /run/sshd tmpfiles policy (or {})", local_tmpfiles.display()),
+                format!(
+                    "missing /run/sshd tmpfiles policy (or {} or {})",
+                    local_tmpfiles.display(),
+                    overlay_tmpfiles.display()
+                ),
             );
         }
     } else {
-        out.symlink(&overlay.join("etc/runlevels/default/sshd"), "OpenRC sshd runlevel symlink");
+        if let Some(test_hooks) = &artifacts.test_hooks_dir {
+            out.symlink(
+                &test_hooks.join("etc/runlevels/default/sshd"),
+                "OpenRC sshd runlevel symlink (in the test tree)",
+            );
+        }
         out.file(
             &overlay.join("etc/init.d/networkmanager"),
             "OpenRC NetworkManager service (the `network` group's, in the live overlay)",

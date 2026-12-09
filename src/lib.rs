@@ -15,8 +15,7 @@ pub mod variant;
 
 pub use error::{LoadError, Violation};
 pub use runtime::{
-    validate_build_runtime, validate_test_live_ssh_runtime, BuildRuntimeArtifacts,
-    TestLiveSshRuntimeArtifacts,
+    validate_build_runtime, validate_live_runtime, BuildRuntimeArtifacts, LiveRuntimeArtifacts,
 };
 pub use registry::{ProductId, ScenarioId, ScenarioInput};
 pub use runs::Missing;
