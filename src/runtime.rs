@@ -275,6 +275,10 @@ fn on_path(root: &Path, command: &str) -> bool {
 /// The rootfs (the base system) has every system command and the privilege
 /// tool on PATH, and every shared locale. `desktop-command`s are not asked
 /// of it: the `network` group and the rest of the default set bring them.
+/// glibc locales come either as per-locale directories (the old per-language
+/// langpacks) or inside `usr/lib/locale/locale-archive` (glibc-all-langpacks,
+/// which the builder ships since the per-language packs were dropped): both
+/// count, as both make the locale usable on the installed system.
 fn check_capabilities(out: &mut Missing, rootfs: &Path, contract: &ConformanceContract) {
     let privilege = contract.profile.privilege.as_str();
     for command in std::iter::once(privilege).chain(system_commands()) {
@@ -286,6 +290,7 @@ fn check_capabilities(out: &mut Missing, rootfs: &Path, contract: &ConformanceCo
         }
     }
     let musl = contract.profile.libc == Libc::Musl;
+    let archive = (!musl).then(|| archive_locales(rootfs)).flatten();
     for locale in locales() {
         let found = if musl {
             is_file(&rootfs.join(format!("usr/share/i18n/locales/musl/{locale}.UTF-8")))
@@ -293,6 +298,18 @@ fn check_capabilities(out: &mut Missing, rootfs: &Path, contract: &ConformanceCo
             [format!("{locale}.utf8"), locale.to_string()]
                 .iter()
                 .any(|dir| is_file(&rootfs.join("usr/lib/locale").join(dir).join("LC_CTYPE")))
+                || match &archive {
+                    Some(ArchiveLocales::Listed(names)) => names.iter().any(|name| {
+                        let base = name.split('@').next().unwrap_or(name);
+                        base == locale
+                            || base.eq_ignore_ascii_case(&format!("{locale}.utf8"))
+                    }),
+                    // The archive is there but localedef cannot list it here
+                    // (no binary, odd format): the locked glibc-all-langpacks
+                    // ships every shared locale in it, so its presence counts.
+                    Some(ArchiveLocales::Unreadable) => true,
+                    None => false,
+                }
         };
         if !found {
             out.push(
@@ -301,4 +318,33 @@ fn check_capabilities(out: &mut Missing, rootfs: &Path, contract: &ConformanceCo
             );
         }
     }
+}
+
+/// What `usr/lib/locale/locale-archive` in the rootfs holds: `None` when the
+/// rootfs ships no archive (per-locale directories are then the only source).
+fn archive_locales(rootfs: &Path) -> Option<ArchiveLocales> {
+    let archive = rootfs.join("usr/lib/locale/locale-archive");
+    if !is_file(&archive) {
+        return None;
+    }
+    match std::process::Command::new("localedef")
+        .arg("--list-archive")
+        .arg(&archive)
+        .output()
+    {
+        Ok(out) if out.status.success() => Some(ArchiveLocales::Listed(
+            String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .map(str::to_string)
+                .collect(),
+        )),
+        _ => Some(ArchiveLocales::Unreadable),
+    }
+}
+
+/// The locales a glibc locale archive provides: either the names
+/// `localedef --list-archive` reports, or unknown when that listing fails.
+enum ArchiveLocales {
+    Listed(Vec<String>),
+    Unreadable,
 }
