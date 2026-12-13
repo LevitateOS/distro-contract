@@ -39,6 +39,12 @@ pub struct DistroIdentity {
     /// when the OS has no help pages of its own.
     #[serde(default)]
     pub support_url: Option<String>,
+    /// The support end of this release line (`YYYY-MM-DD`; os-release
+    /// `SUPPORT_END`), the date by which the move to the next upstream base
+    /// is promised (docs/support-policy.md). Left out when the variant has
+    /// not declared one; `recupdate check` then reports no support state.
+    #[serde(default)]
+    pub support_end: Option<String>,
     /// `os_id`; derived when the contract loads (not in the file).
     #[serde(skip)]
     pub default_hostname: String,
