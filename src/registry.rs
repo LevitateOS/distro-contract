@@ -146,6 +146,7 @@ pub enum ScenarioId {
     TestInstallBase,
     Install,
     InstallGuards,
+    Encrypted,
     TestInstalledBoot,
     AutomatedLogin,
     Runtime,
@@ -187,12 +188,13 @@ pub enum ScenarioId {
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 41] = [
+    pub const ALL: [ScenarioId; 42] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
         ScenarioId::Install,
         ScenarioId::InstallGuards,
+        ScenarioId::Encrypted,
         ScenarioId::TestInstalledBoot,
         ScenarioId::AutomatedLogin,
         ScenarioId::Runtime,
@@ -239,6 +241,7 @@ impl ScenarioId {
             Self::TestInstallBase => "test-install-base",
             Self::Install => "install",
             Self::InstallGuards => "install-guards",
+            Self::Encrypted => "encrypted",
             Self::TestInstalledBoot => "test-installed-boot",
             Self::AutomatedLogin => "automated-login",
             Self::Runtime => "runtime",
@@ -285,6 +288,7 @@ impl ScenarioId {
             Self::TestInstallBase => "Test Install Base",
             Self::Install => "Install",
             Self::InstallGuards => "Install Guards",
+            Self::Encrypted => "Encrypted",
             Self::TestInstalledBoot => "Test Installed Boot",
             Self::AutomatedLogin => "Automated Login",
             Self::Runtime => "Runtime",
@@ -337,6 +341,9 @@ impl ScenarioId {
             }
             Self::InstallGuards => {
                 "with a second disk holding a Windows-type and an ext4 partition, a boot request naming either as root B is refused and both stay byte-identical; list-disks hides loops; a boot request over a killed configuration is refused; the re-run with another hostname replaces it, and the install boots with that hostname"
+            }
+            Self::Encrypted => {
+                "a fresh install with disk encryption and the German keymap: the partitions are LUKS2 with the expected key slots, the boot prompt shows on the screen and the serial console, refuses a wrong passphrase and asks again, takes the right one, the recovery key, and on the keyboard a passphrase set with the US layout at the second try; on A/B /var and the other root open without a prompt, recab copy and boot-other work and the other root boots with one prompt; the raw ESP holds no key"
             }
             Self::TestInstalledBoot => "the installed disk boots",
             Self::AutomatedLogin => "root logs in on the installed system",
@@ -451,7 +458,10 @@ impl ScenarioId {
     /// test initramfs the harness logs in through.
     pub fn input_for(self, flavour: Flavour) -> ScenarioInput {
         if flavour == Flavour::Desktop
-            && matches!(self, Self::Install | Self::InstallGuards | Self::BuildPreflight)
+            && matches!(
+                self,
+                Self::Install | Self::InstallGuards | Self::Encrypted | Self::BuildPreflight
+            )
         {
             ScenarioInput {
                 iso: Some(ProductId::TestRelease),
@@ -469,7 +479,7 @@ impl ScenarioId {
         match self {
             Self::BuildPreflight => iso(ProductId::TestBaseRootfs),
             Self::TestLiveSsh => iso(ProductId::TestLiveSsh),
-            Self::TestInstallBase | Self::Install | Self::InstallGuards => {
+            Self::TestInstallBase | Self::Install | Self::InstallGuards | Self::Encrypted => {
                 iso(ProductId::TestInstallBase)
             }
             Self::DesktopBoot => iso(ProductId::TestRelease),
