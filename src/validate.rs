@@ -126,10 +126,23 @@ fn os_id(value: &str) -> Result<(), String> {
     )
 }
 
-/// The variant's branding, beside `distro.toml`, which the base system
-/// carries for the desktops it may get: the wallpapers (3840x2160 JPEGs) for a light and for a dark look,
-/// and the mark (24px, and the 16px micro mark) in ink for a light surface
-/// and in paper for a dark one. Each is (the rootfs recipe's input, the file).
+/// The variant's marks, beside `distro.toml`, carried by every variant
+/// (24px, and the 16px micro mark) in ink for a light surface and in paper for
+/// a dark one. Each is (the rootfs recipe's input, the file).
+pub const BRANDING_LOGOS: [(&str, &str); 4] = [
+    ("logo_ink", "branding/logo-ink.svg"),
+    ("logo_paper", "branding/logo-paper.svg"),
+    ("logo_micro_ink", "branding/logo-micro-ink.svg"),
+    ("logo_micro_paper", "branding/logo-micro-paper.svg"),
+];
+
+/// The variant's wallpapers (3840x2160 JPEGs), carried by desktop variants.
+pub const BRANDING_WALLPAPERS: [(&str, &str); 2] = [
+    ("wallpaper_light", "branding/wallpaper-light.jpg"),
+    ("wallpaper_dark", "branding/wallpaper-dark.jpg"),
+];
+
+/// Every branding file of a desktop variant (wallpapers + logos).
 pub const BRANDING: [(&str, &str); 6] = [
     ("wallpaper_light", "branding/wallpaper-light.jpg"),
     ("wallpaper_dark", "branding/wallpaper-dark.jpg"),
@@ -138,6 +151,16 @@ pub const BRANDING: [(&str, &str); 6] = [
     ("logo_micro_ink", "branding/logo-micro-ink.svg"),
     ("logo_micro_paper", "branding/logo-micro-paper.svg"),
 ];
+
+/// The branding files required for a variant: logos always, plus wallpapers
+/// when `has_desktop` is true.
+pub fn branding_files(has_desktop: bool) -> &'static [(&'static str, &'static str)] {
+    if has_desktop {
+        &BRANDING
+    } else {
+        &BRANDING_LOGOS
+    }
+}
 
 /// Every rule, over the whole contract.
 pub(crate) fn validate(
@@ -190,7 +213,7 @@ pub(crate) fn validate(
 
     check_look(&mut ck, c);
     ck.variant_file("kconfig", "kconfig");
-    for (_, file) in BRANDING {
+    for (_, file) in branding_files(c.profile.has_desktop()) {
         ck.variant_file(file, file);
     }
     check_sources(&mut ck, c);
@@ -294,21 +317,75 @@ fn check_sources(ck: &mut Check, c: &ConformanceContract) {
     ck.repo_file(field, preseed);
     let (field, preseed) = at!(c.desktop.preseed_recipe_script);
     ck.repo_file(field, preseed);
-    let (field, preseed) = at!(c.desktop.apps_build_preseed_recipe_script);
-    ck.repo_file(field, preseed);
-    let (field, root) = at!(c.desktop.apps_build_root_recipe_script);
-    ck.repo_file(field, root);
+    if c.profile.has_desktop() {
+        match &c.desktop.apps_build_preseed_recipe_script {
+            Some(preseed) => ck.repo_file("desktop.apps_build_preseed_recipe_script", preseed),
+            None => ck.fail(
+                "desktop.apps_build_preseed_recipe_script",
+                "required when profile.desktop is not 'none'",
+            ),
+        }
+        match &c.desktop.apps_build_root_recipe_script {
+            Some(root) => ck.repo_file("desktop.apps_build_root_recipe_script", root),
+            None => ck.fail(
+                "desktop.apps_build_root_recipe_script",
+                "required when profile.desktop is not 'none'",
+            ),
+        }
+    } else {
+        if let Some(preseed) = &c.desktop.apps_build_preseed_recipe_script {
+            ck.repo_file("desktop.apps_build_preseed_recipe_script", preseed);
+        }
+        if let Some(root) = &c.desktop.apps_build_root_recipe_script {
+            ck.repo_file("desktop.apps_build_root_recipe_script", root);
+        }
+    }
     if let Some(script) = &c.desktop.display_server_recipe_script {
         ck.repo_file("desktop.display_server_recipe_script", script);
     }
 
     let (field, base) = at!(c.sources.rootfs_source.base);
+    let upstream = base.upstream(c.profile.packages);
+    match (c.profile.packages, upstream) {
+        (distro_profile::PackageBackend::Rpm, crate::schema::PackageUpstream::Alpine) => {
+            ck.fail(
+                format!("{field}.upstream"),
+                "upstream 'alpine' requires profile.packages = 'apk'",
+            );
+        }
+        (
+            distro_profile::PackageBackend::Apk,
+            crate::schema::PackageUpstream::Fedora | crate::schema::PackageUpstream::Rocky,
+        ) => {
+            ck.fail(
+                format!("{field}.upstream"),
+                format!("upstream '{}' requires profile.packages = 'rpm'", upstream.as_str()),
+            );
+        }
+        _ => {}
+    }
     let release = format!("{field}.release");
-    if ck.name(&release, &base.release)
-        && c.profile.packages == distro_profile::PackageBackend::Rpm
-        && !base.release.parse::<u32>().is_ok_and(|n| n > 0)
-    {
-        ck.fail(release, "must be a Fedora release number");
+    if ck.name(&release, &base.release) {
+        match upstream {
+            crate::schema::PackageUpstream::Fedora => {
+                if !base.release.parse::<u32>().is_ok_and(|n| n > 0) {
+                    ck.fail(release, "must be a Fedora release number (e.g. '45')");
+                }
+            }
+            crate::schema::PackageUpstream::Rocky => {
+                let valid = base
+                    .release
+                    .split_once('.')
+                    .is_some_and(|(major, minor)| {
+                        major.parse::<u32>().is_ok_and(|m| m >= 10)
+                            && minor.parse::<u32>().is_ok()
+                    });
+                if !valid {
+                    ck.fail(release, "must be a Rocky Linux minor release (e.g. '10.2')");
+                }
+            }
+            crate::schema::PackageUpstream::Alpine => {}
+        }
     }
     ck.variant_file(&format!("{field}.signing_key"), &base.signing_key);
     ck.list(&format!("{field}.packages"), &base.packages, true, None);

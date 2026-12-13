@@ -104,6 +104,37 @@ impl ArtifactNames {
     }
 }
 
+/// Which upstream distribution supplies a variant's base packages.
+///
+/// Multiple variants can share a package format (`rpm` serves both Fedora and
+/// Rocky Linux), so each variant declares its upstream explicitly (or lets
+/// `PackageBaseContract::upstream` default `rpm` -> `fedora` and `apk` -> `alpine`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PackageUpstream {
+    Fedora,
+    Rocky,
+    Alpine,
+}
+
+impl PackageUpstream {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Fedora => "fedora",
+            Self::Rocky => "rocky",
+            Self::Alpine => "alpine",
+        }
+    }
+
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Self::Fedora => "Fedora",
+            Self::Rocky => "Rocky Linux",
+            Self::Alpine => "Alpine",
+        }
+    }
+}
+
 /// What the rootfs takes from its base distribution, the same shape for
 /// every package backend (`profile.packages`). `cargo xtask base lock
 /// <distro>` resolves the packages and their dependencies from the release
@@ -111,7 +142,13 @@ impl ArtifactNames {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PackageBaseContract {
-    /// The release: Fedora's number (`45`) or Alpine's branch (`v3.24`).
+    /// Which upstream distribution the packages come from (`fedora`, `rocky`,
+    /// or `alpine`). When omitted, inferred from `profile.packages` (`rpm` ->
+    /// `fedora`, `apk` -> `alpine`).
+    #[serde(default)]
+    pub upstream: Option<PackageUpstream>,
+    /// The release: Fedora's number (`45`), Rocky Linux's minor release
+    /// (`10.2`), or Alpine's branch (`v3.24`).
     pub release: String,
     /// The key the release signs its packages with, relative to the variant
     /// directory.
@@ -124,6 +161,16 @@ pub struct PackageBaseContract {
     /// which ships its own os-release).
     #[serde(default)]
     pub provided_elsewhere: Vec<String>,
+}
+
+impl PackageBaseContract {
+    /// The upstream distribution supplying this variant's packages.
+    pub fn upstream(&self, backend: distro_profile::PackageBackend) -> PackageUpstream {
+        self.upstream.unwrap_or(match backend {
+            distro_profile::PackageBackend::Rpm => PackageUpstream::Fedora,
+            distro_profile::PackageBackend::Apk => PackageUpstream::Alpine,
+        })
+    }
 }
 
 /// Rootfs source policy.
@@ -184,6 +231,7 @@ pub struct DesktopContract {
     /// as the desktop lock, so both name the same Qt. None of these packages
     /// is in an image; the compiled apps are published as a prebuilt tree that
     /// the `rec-apps` recipe pins.
+    #[serde(default)]
     pub apps_build_packages: Vec<String>,
     /// Packages of the base distribution that no lock takes (RPM backend):
     /// `cargo xtask base lock` and `base groups` resolve as if the repository
@@ -193,11 +241,13 @@ pub struct DesktopContract {
     /// replaces with its own files.
     #[serde(default)]
     pub exclude: Vec<String>,
-    /// Downloads the apps-build lock's packages.
-    pub apps_build_preseed_recipe_script: String,
+    /// Downloads the apps-build lock's packages (desktop variants only).
+    #[serde(default)]
+    pub apps_build_preseed_recipe_script: Option<String>,
     /// Makes the root the desktop apps are compiled in: the base lock's and
-    /// the apps-build lock's packages as one root image.
-    pub apps_build_root_recipe_script: String,
+    /// the apps-build lock's packages as one root image (desktop variants only).
+    #[serde(default)]
+    pub apps_build_root_recipe_script: Option<String>,
     /// A display server compiled from source instead of taken from a
     /// package: the OS recipe that compiles it in the apps-build root, whose
     /// tree the builder publishes as the prebuilt family `display-server`.

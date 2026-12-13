@@ -6,6 +6,8 @@ use distro_profile::Flavour;
 
 /// A product: the base system tree plus an overlay, which the builder
 /// prepares and, for a release product, combines into a bootable ISO.
+/// `Container` is the AcornOS base as an OCI image: prepared, never an ISO,
+/// with no A/B and no recab.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ProductId {
     TestBaseRootfs,
@@ -17,19 +19,21 @@ pub enum ProductId {
     /// scenarios boot, since release media carry no test hooks.
     TestRelease,
     TestInstalledBoot,
+    Container,
 }
 
 impl ProductId {
     /// Every product. Each is the base system plus an overlay; the builder
     /// makes both as cached parts, so no product is built on another
     /// (test-release links the release's, [`parts_product`](Self::parts_product)).
-    pub const ALL: [ProductId; 6] = [
+    pub const ALL: [ProductId; 7] = [
         ProductId::TestBaseRootfs,
         ProductId::TestLiveSsh,
         ProductId::TestInstallBase,
         ProductId::Release,
         ProductId::TestRelease,
         ProductId::TestInstalledBoot,
+        ProductId::Container,
     ];
 
     /// The name the CLIs take, and the product's release directory.
@@ -41,6 +45,7 @@ impl ProductId {
             Self::Release => "release",
             Self::TestRelease => "test-release",
             Self::TestInstalledBoot => "test-installed-boot",
+            Self::Container => "container",
         }
     }
 
@@ -53,6 +58,7 @@ impl ProductId {
             Self::Release => "Release",
             Self::TestRelease => "Test Release",
             Self::TestInstalledBoot => "Test Installed Boot",
+            Self::Container => "Container",
         }
     }
 
@@ -78,10 +84,10 @@ impl ProductId {
         }
     }
 
-    /// Whether the product is built into an ISO; test-installed-boot is
-    /// only prepared.
+    /// Whether the product is built into an ISO; test-installed-boot and
+    /// container are only prepared.
     pub fn is_iso(self) -> bool {
-        self != Self::TestInstalledBoot
+        !matches!(self, Self::TestInstalledBoot | Self::Container)
     }
 
     pub fn from_name(name: &str) -> Option<Self> {

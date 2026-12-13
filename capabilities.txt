@@ -46,12 +46,14 @@ command ssh
 command iw
 desktop-command nmcli
 
-# Hardware diagnostics.
+# Hardware diagnostics. (htop is not a capability: Rocky Linux 10 has no
+# htop package in BaseOS/AppStream/CRB, so EmberOS's base cannot carry it;
+# LevitateOS and AcornOS still ship it in their bases, and `btop` is a
+# Recipe on every system.)
 command lspci
 command lsusb
 command smartctl
 command hdparm
-command htop
 
 # The locales musl-locales has; glibc's langpacks cover the same languages.
 locale cs_CZ
