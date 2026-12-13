@@ -109,6 +109,43 @@ fn relative_path(value: &str) -> Result<(), String> {
     }
 }
 
+/// `YYYY-MM-DD`: digits only, zero-padded, a real calendar date (leap years honoured).
+fn calendar_date(value: &str) -> Result<(), String> {
+    let wrong = || {
+        format!(
+            "'{value}' must be a real calendar date written YYYY-MM-DD with zero-padded digits, for example \"2027-06-30\""
+        )
+    };
+    let parts: Vec<&str> = value.split('-').collect();
+    let [year, month, day] = parts[..] else {
+        return Err(wrong());
+    };
+    let digits = |part: &str, width: usize| {
+        part.len() == width && part.bytes().all(|b| b.is_ascii_digit())
+    };
+    if !digits(year, 4) || !digits(month, 2) || !digits(day, 2) {
+        return Err(wrong());
+    }
+    let (year, month, day): (u32, u32, u32) = (
+        year.parse().map_err(|_| wrong())?,
+        month.parse().map_err(|_| wrong())?,
+        day.parse().map_err(|_| wrong())?,
+    );
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let month_days = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return Err(wrong()),
+    };
+    if (1..=month_days).contains(&day) {
+        Ok(())
+    } else {
+        Err(wrong())
+    }
+}
+
 /// A recipe name of the public catalogue: lowercase letters, digits and '-'.
 fn recipe_name(value: &str) -> Result<(), String> {
     only(
@@ -208,6 +245,13 @@ pub(crate) fn validate(
             if !url.starts_with("https://") || url.contains(char::is_whitespace) || url.contains('"') {
                 ck.fail(field, format!("must be an https:// URL, got {url:?}"));
             }
+        }
+    }
+
+    // A typo here would silently mean no support warnings ever, so it is refused.
+    if let Some(end) = &c.identity.support_end {
+        if let Err(message) = calendar_date(end) {
+            ck.fail("identity.support_end", message);
         }
     }
 

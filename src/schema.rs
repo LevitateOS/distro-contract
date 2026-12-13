@@ -43,6 +43,7 @@ pub struct DistroIdentity {
     /// `SUPPORT_END`), the date by which the move to the next upstream base
     /// is promised (docs/support-policy.md). Left out when the variant has
     /// not declared one; `recupdate check` then reports no support state.
+    /// Checked when the contract loads: a real calendar date, zero-padded.
     #[serde(default)]
     pub support_end: Option<String>,
     /// `os_id`; derived when the contract loads (not in the file).

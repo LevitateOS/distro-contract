@@ -134,7 +134,9 @@ impl std::fmt::Display for ProductId {
 pub struct ScenarioInput {
     /// The release product whose latest ISO the scenario uses.
     pub iso: Option<ProductId>,
-    /// Whether it boots the disk of the latest successful install run.
+    /// Whether it boots the disk of the latest successful install run
+    /// (`--install-run` names another one). `false` for a scenario that makes
+    /// its own install, see [`ScenarioId::installs_published_1_0`].
     pub install_run: bool,
 }
 
@@ -514,21 +516,21 @@ impl ScenarioId {
                 install_run: true,
             },
             // The release the published releases update to: the newest local release
-            // build. The published releases are downloaded and installed by the scenario.
-            Self::Update => iso(ProductId::Release),
-            // The release the machine-state updates apply, or the guard serves:
-            // the newest local release build.
+            // build. The published releases are downloaded and installed by the scenario;
+            // machine-state-1.0 takes an install of the published 1.0 with
+            // --install-run instead (`installs_published_1_0`).
+            Self::Update | Self::MachineState10 => iso(ProductId::Release),
             // The install medium the rescue boots with the installed disk.
             Self::InterruptedChange => ScenarioInput {
                 iso: Some(ProductId::TestInstallBase),
                 install_run: true,
             },
-            Self::MachineStateUpdate | Self::MachineState10 | Self::OtherRootGuard => {
-                ScenarioInput {
-                    iso: Some(ProductId::Release),
-                    install_run: true,
-                }
-            }
+            // The release the machine-state update applies, or the guard serves:
+            // the newest local release build.
+            Self::MachineStateUpdate | Self::OtherRootGuard => ScenarioInput {
+                iso: Some(ProductId::Release),
+                install_run: true,
+            },
             // Fresh installs from the install medium onto disks and UEFI
             // variables the scenario prepares; esp-checks also serves the
             // newest local release build to its install.
@@ -572,6 +574,22 @@ impl ScenarioId {
         matches!(self, Self::Session)
     }
 
+    /// Whether the scenario boots an install of the published 1.0 that it
+    /// makes itself (downloaded, checked against the production keys,
+    /// installed from its own ISO: always the desktop flavour), unless
+    /// `--install-run` names one that exists.
+    pub fn installs_published_1_0(self) -> bool {
+        matches!(self, Self::MachineState10)
+    }
+
+    /// Whether the scenario boots an install of the published 1.0 that only
+    /// `--install-run` can name: the newest local install, which it gets
+    /// without the option, is never one. The gate passes no `--install-run`,
+    /// so `cargo xtask check` refuses a cell of such a scenario.
+    pub fn needs_published_1_0_run(self) -> bool {
+        matches!(self, Self::Release10CacheWorkaround | Self::LateUpdateFrom10)
+    }
+
     /// Whether `test all` runs the scenario. release-media does: it boots the
     /// real release ISO, and is reported missing until one is built.
     /// desktop-boot does not: its input, the test-release ISO, is a build of
@@ -589,8 +607,10 @@ impl ScenarioId {
     /// update downloads published releases from GitHub and needs a release
     /// build with a higher serial; it runs by name, once per `--mode`.
     /// machine-state-update and other-root-guard need a release build (the
-    /// guard also reaches GitHub through Recipe), and machine-state-1.0 an
-    /// install of the published 1.0; they run by name. busybox-reproducible
+    /// guard also reaches GitHub through Recipe); they run by name.
+    /// machine-state-1.0 downloads and installs the published 1.0 and updates
+    /// it to a release build with a higher serial; it runs by name and in the
+    /// gate. busybox-reproducible
     /// builds busybox three times and downloads the release's source files
     /// from GitHub; it runs by name. interrupted-change needs a mutable
     /// install (`--mode mutable`) and downloads a catalog program; it runs by
