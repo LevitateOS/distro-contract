@@ -27,7 +27,7 @@ adding it to the type and the file.
   parts with the test initramfs, `parts_product()`) and `ScenarioId`
   (build-preflight, test-live-ssh, test-install-base, install,
   test-installed-boot, automated-login, runtime, other-root, desktop-boot,
-  login, release-media, busybox-reproducible and the update and machine-state
+  login, release-media, busybox-reproducible, cold-fetch and the update and machine-state
   scenarios), the
   products and scenarios every variant has, each
   named once with its title, parent, release flag, inputs and order. The builder, xtask and install-tests name none of their own.

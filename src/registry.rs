@@ -185,12 +185,13 @@ pub enum ScenarioId {
     ChannelTrust,
     ChannelCompat10,
     UpdateBridge,
+    ColdFetch,
 }
 
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 42] = [
+    pub const ALL: [ScenarioId; 43] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -233,6 +234,7 @@ impl ScenarioId {
         ScenarioId::ChannelTrust,
         ScenarioId::ChannelCompat10,
         ScenarioId::UpdateBridge,
+        ScenarioId::ColdFetch,
     ];
 
     /// The name the CLIs take, and the scenario's state and output key.
@@ -280,6 +282,7 @@ impl ScenarioId {
             Self::ChannelTrust => "channel-trust",
             Self::ChannelCompat10 => "channel-compat-1.0",
             Self::UpdateBridge => "update-bridge",
+            Self::ColdFetch => "cold-fetch",
         }
     }
 
@@ -327,6 +330,7 @@ impl ScenarioId {
             Self::ChannelTrust => "Channel Trust",
             Self::ChannelCompat10 => "Channel Compat 1.0",
             Self::UpdateBridge => "Update Bridge",
+            Self::ColdFetch => "Cold Fetch",
         }
     }
 
@@ -448,6 +452,9 @@ impl ScenarioId {
             Self::ChannelCompat10 => {
                 "with no VM: the published <os>-1 recupdate accepts a channel written the new way (channel, keys, source) and a bridge.json address, refuses a two-line .sig, and the keys of that base verify the current public channel and its release"
             }
+            Self::ColdFetch => {
+                "the published release medium of the distro installs through recsetup's software step with empty caches, every package part taken from the real public servers with the shipped keys and no override; a missing part or a wrong hash fails with the part's URL and HTTP status; the installed system has the receipts of the medium's default groups and boots once. Not run yet"
+            }
             Self::UpdateBridge => {
                 "a published 1.0 installed in either mode updates through the old-key-signed release asset, and a fresh 1.0 install does the same through bridge.json; the updated system follows a channel signed only by the new key; a fetched release is verified with the network off; the old recab beside the new recupdate refuses an unchecked revocation list and goes on with RECUPDATE_SKIP_REVOCATION_CHECK=1; a 1.1 ISO installs with the old key retired (its old-key-signed medium and old, new and root keys in the base), and again after its revocation online and with the parts from a local folder"
             }
@@ -550,6 +557,11 @@ impl ScenarioId {
             // The published 1.0 it installs and the newest local release build it updates
             // to; the scenario downloads and installs both itself.
             Self::UpdateBridge => iso(ProductId::Release),
+            // Takes the published ISO of the distro itself, and no local build.
+            Self::ColdFetch => ScenarioInput {
+                iso: None,
+                install_run: false,
+            },
             // Host scenarios: no VM, no ISO and no install run.
             Self::ChannelTrust | Self::ChannelCompat10 => ScenarioInput {
                 iso: None,
@@ -631,7 +643,9 @@ impl ScenarioId {
     /// name (`cargo xtask test channel-trust <distro>`). They are not forced
     /// into `test all` because they download from GitHub and build or run
     /// programs on the host; both 1.0 recupdates are static musl and run on a
-    /// glibc host.
+    /// glibc host. cold-fetch installs the published release from the public
+    /// servers: it can only run after `release publish`, so it runs by name
+    /// and in the gate's `published` level.
     pub fn in_test_all(self) -> bool {
         !matches!(
             self,
@@ -661,6 +675,7 @@ impl ScenarioId {
                 | Self::ChannelTrust
                 | Self::ChannelCompat10
                 | Self::UpdateBridge
+                | Self::ColdFetch
         )
     }
 }
