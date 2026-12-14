@@ -182,6 +182,7 @@ pub enum ScenarioId {
     EspPrivate,
     Session,
     GuestSession,
+    SuspendLock,
     ChannelTrust,
     ChannelCompat10,
     UpdateBridge,
@@ -191,7 +192,7 @@ pub enum ScenarioId {
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 43] = [
+    pub const ALL: [ScenarioId; 44] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -231,6 +232,7 @@ impl ScenarioId {
         ScenarioId::EspPrivate,
         ScenarioId::Session,
         ScenarioId::GuestSession,
+        ScenarioId::SuspendLock,
         ScenarioId::ChannelTrust,
         ScenarioId::ChannelCompat10,
         ScenarioId::UpdateBridge,
@@ -279,6 +281,7 @@ impl ScenarioId {
             Self::EspPrivate => "esp-private",
             Self::Session => "session",
             Self::GuestSession => "guest-session",
+            Self::SuspendLock => "suspend-lock",
             Self::ChannelTrust => "channel-trust",
             Self::ChannelCompat10 => "channel-compat-1.0",
             Self::UpdateBridge => "update-bridge",
@@ -327,6 +330,7 @@ impl ScenarioId {
             Self::EspPrivate => "ESP Private",
             Self::Session => "Session",
             Self::GuestSession => "Guest Session",
+            Self::SuspendLock => "Suspend Lock",
             Self::ChannelTrust => "Channel Trust",
             Self::ChannelCompat10 => "Channel Compat 1.0",
             Self::UpdateBridge => "Update Bridge",
@@ -415,6 +419,9 @@ impl ScenarioId {
             }
             Self::Session => {
                 "on a desktop install made through the install screen, the user `scenario` logs in at the login screen through the VM's keyboard: a session for the user starts with the desktop (Plasma, or LXQt on XLibre), PipeWire and WirePlumber; sudo or doas asks for the password and takes it; a wrong password starts no session; the same checks fail while the login screen still shows"
+            }
+            Self::SuspendLock => {
+                "on a desktop install made through the install screen, the logged-in session of the user `scenario` locks across suspend and wake (Plasma's locker, or XScreenSaver on LXQt): a wrong password typed through the VM's keyboard leaves it locked, the right one unlocks it with the same session and the same desktop processes, and a lock asked for by the person unlocks the same way"
             }
             Self::GuestSession => {
                 "on a desktop install, guest = on and autologin = guest start an active local guest session on a tmpfs home that polkit refuses system network settings, time and other system actions and allows network control and mounting; a polkit rule file read before the guest's turns the guest off at start and at the next guest login, as does a changed copy of the guest's rule in /etc, until guest_rules_check = off; ending the guest leaves nothing of uid 60600. On a 1.0 install (the old rule name) it checks the hole instead: system network settings and the time zone allowed for the guest"
@@ -511,7 +518,8 @@ impl ScenarioId {
             | Self::AbUnhealthyOther
             | Self::AbLock
             | Self::Session
-            | Self::GuestSession => {
+            | Self::GuestSession
+            | Self::SuspendLock => {
                 ScenarioInput {
                     iso: None,
                     install_run: true,
@@ -583,7 +591,7 @@ impl ScenarioId {
     /// (`driver: ui`), the only kind that has the user `scenario`; every other
     /// installed-system scenario takes an install of either driver.
     pub fn needs_ui_driver(self) -> bool {
-        matches!(self, Self::Session)
+        matches!(self, Self::Session | Self::SuspendLock)
     }
 
     /// Whether the scenario boots an install of the published 1.0 that it
@@ -630,6 +638,7 @@ impl ScenarioId {
     /// (GitHub); they run by name. session needs a desktop install made
     /// through the install screen (`--driver ui`), which the base loop never
     /// makes; it runs by name and in the gate (`testing/gate.toml`).
+    /// suspend-lock needs the same install; it runs by name and in the gate.
     /// guest-session needs a desktop install (`--flavour desktop`); it runs
     /// by name.
     /// The UEFI boot chain scenarios (firmware-entry-prepopulated,
@@ -672,6 +681,7 @@ impl ScenarioId {
                 | Self::EspPrivate
                 | Self::Session
                 | Self::GuestSession
+                | Self::SuspendLock
                 | Self::ChannelTrust
                 | Self::ChannelCompat10
                 | Self::UpdateBridge
