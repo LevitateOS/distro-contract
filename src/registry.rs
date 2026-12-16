@@ -165,6 +165,7 @@ pub enum ScenarioId {
     SettingsFallback,
     OtherRootGuard,
     MachineStateMutable,
+    MutableUpdate,
     InterruptedChange,
     ReleaseMedia,
     BusyboxReproducible,
@@ -192,7 +193,7 @@ pub enum ScenarioId {
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 44] = [
+    pub const ALL: [ScenarioId; 45] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -215,6 +216,7 @@ impl ScenarioId {
         ScenarioId::SettingsFallback,
         ScenarioId::OtherRootGuard,
         ScenarioId::MachineStateMutable,
+        ScenarioId::MutableUpdate,
         ScenarioId::InterruptedChange,
         ScenarioId::ReleaseMedia,
         ScenarioId::BusyboxReproducible,
@@ -264,6 +266,7 @@ impl ScenarioId {
             Self::SettingsFallback => "settings-fallback",
             Self::OtherRootGuard => "other-root-guard",
             Self::MachineStateMutable => "machine-state-mutable",
+            Self::MutableUpdate => "mutable-update",
             Self::InterruptedChange => "interrupted-change",
             Self::ReleaseMedia => "release-media",
             Self::BusyboxReproducible => "busybox-reproducible",
@@ -313,6 +316,7 @@ impl ScenarioId {
             Self::SettingsFallback => "Settings Fallback",
             Self::OtherRootGuard => "Other Root Guard",
             Self::MachineStateMutable => "Machine State Mutable",
+            Self::MutableUpdate => "Mutable Update",
             Self::InterruptedChange => "Interrupted Change",
             Self::ReleaseMedia => "Release Media",
             Self::BusyboxReproducible => "Busybox Reproducible",
@@ -398,6 +402,9 @@ impl ScenarioId {
             }
             Self::MachineStateMutable => {
                 "on a mutable install, the machine-state setting changes work and survive a restart, and recab status says the system is not A/B"
+            }
+            Self::MutableUpdate => {
+                "on a mutable install, recupdate apply updates to a made-up next release that adds a system account and changes shipped /etc files: the new boot entry is the default and starts, the settings and the user's edited file are kept with the release's version beside it, and applying again changes nothing"
             }
             Self::InterruptedChange => {
                 "on a mutable install, a recipe --system install whose power is cut early in staging, in committing and after the receipt is written is reported as interrupted after the restart; recover undoes or finishes it, the root equals the state before or after, the services are clean; recover from the install medium (--root /mnt) does the same"
@@ -542,7 +549,7 @@ impl ScenarioId {
             },
             // The release the machine-state update applies, or the guard serves:
             // the newest local release build.
-            Self::MachineStateUpdate | Self::OtherRootGuard => ScenarioInput {
+            Self::MachineStateUpdate | Self::MutableUpdate | Self::OtherRootGuard => ScenarioInput {
                 iso: Some(ProductId::Release),
                 install_run: true,
             },
@@ -626,8 +633,9 @@ impl ScenarioId {
     /// install of the published 1.0 (`--install-run`); they run by name.
     /// update downloads published releases from GitHub and needs a release
     /// build with a higher serial; it runs by name, once per `--mode`.
-    /// machine-state-update and other-root-guard need a release build (the
-    /// guard also reaches GitHub through Recipe); they run by name.
+    /// machine-state-update, mutable-update and other-root-guard need a release
+    /// build (the guard also reaches GitHub through Recipe); they run by name.
+    /// mutable-update also needs a mutable install (`--mode mutable`).
     /// machine-state-1.0 downloads and installs the published 1.0 and updates
     /// it to a release build with a higher serial; it runs by name and in the
     /// gate. busybox-reproducible
@@ -665,6 +673,7 @@ impl ScenarioId {
                 | Self::LateUpdateFrom10
                 | Self::Update
                 | Self::MachineStateUpdate
+                | Self::MutableUpdate
                 | Self::MachineState10
                 | Self::OtherRootGuard
                 | Self::BusyboxReproducible
