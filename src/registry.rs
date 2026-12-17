@@ -349,7 +349,7 @@ impl ScenarioId {
                 "the test-base-rootfs ISO and the kernel match the contract, before any VM"
             }
             Self::TestLiveSsh => "the test-live-ssh ISO boots and takes an SSH login",
-            Self::TestInstallBase => "the test-install-base ISO has its tools and its install screen",
+            Self::TestInstallBase => "the test-install-base ISO has its tools and its install screen, and its live system runs its services (the test-live-ssh checks)",
             Self::Install => {
                 "the selected base/desktop installer ISO installs the chosen layout; an A/B install has root B a copy of root A, A the boot default and the recab-started service enabled, a mutable install runs no recab (it has the program, no recab-started service and no installation record)"
             }
