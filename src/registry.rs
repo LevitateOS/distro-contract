@@ -187,13 +187,18 @@ pub enum ScenarioId {
     ChannelTrust,
     ChannelCompat10,
     UpdateBridge,
+    RecmcpMorning,
+    RecmcpOneRoot,
+    RecmcpLimits,
+    RecmcpEvents,
+    RecmcpAgent,
     ColdFetch,
 }
 
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 45] = [
+    pub const ALL: [ScenarioId; 50] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -238,6 +243,11 @@ impl ScenarioId {
         ScenarioId::ChannelTrust,
         ScenarioId::ChannelCompat10,
         ScenarioId::UpdateBridge,
+        ScenarioId::RecmcpMorning,
+        ScenarioId::RecmcpOneRoot,
+        ScenarioId::RecmcpLimits,
+        ScenarioId::RecmcpEvents,
+        ScenarioId::RecmcpAgent,
         ScenarioId::ColdFetch,
     ];
 
@@ -288,6 +298,11 @@ impl ScenarioId {
             Self::ChannelTrust => "channel-trust",
             Self::ChannelCompat10 => "channel-compat-1.0",
             Self::UpdateBridge => "update-bridge",
+            Self::RecmcpMorning => "recmcp-morning",
+            Self::RecmcpOneRoot => "recmcp-one-root",
+            Self::RecmcpLimits => "recmcp-limits",
+            Self::RecmcpEvents => "recmcp-events",
+            Self::RecmcpAgent => "recmcp-agent",
             Self::ColdFetch => "cold-fetch",
         }
     }
@@ -338,6 +353,11 @@ impl ScenarioId {
             Self::ChannelTrust => "Channel Trust",
             Self::ChannelCompat10 => "Channel Compat 1.0",
             Self::UpdateBridge => "Update Bridge",
+            Self::RecmcpMorning => "recmcp Morning",
+            Self::RecmcpOneRoot => "recmcp One Root",
+            Self::RecmcpLimits => "recmcp Limits",
+            Self::RecmcpEvents => "recmcp Events",
+            Self::RecmcpAgent => "recmcp Agent",
             Self::ColdFetch => "Cold Fetch",
         }
     }
@@ -466,6 +486,21 @@ impl ScenarioId {
             Self::ChannelCompat10 => {
                 "with no VM: the published <os>-1 recupdate accepts a channel written the new way (channel, keys, source) and a bridge.json address, refuses a two-line .sig, and the keys of that base verify the current public channel and its release"
             }
+            Self::RecmcpMorning => {
+                "on an A/B desktop install made through the install screen, claude-code, codex and opencode installed with Recipe, and Claude Code installed its maker's way, list the system's MCP server as connected with nothing else typed; over the recorded command line an ordinary account installs a program for itself, is refused for everyone without a grant, and with the named commands copies the root, installs there, starts it and restarts; the program is there and the old root is unchanged"
+            }
+            Self::RecmcpOneRoot => {
+                "on a mutable install, the MCP server refuses `prepare` and gives no grant for it; with `change` a program for everyone goes into the running system and is removed again, and a restart is refused while Recipe writes the system"
+            }
+            Self::RecmcpLimits => {
+                "on an A/B desktop install, the MCP server refuses what the grant does not cover and what it never does (protected services, programs the person can write, settings outside its list, a restart too early or during a write), and after each refusal the system is as before; what it allows takes effect, survives a firewall reload and a restart, and is in the journal"
+            }
+            Self::RecmcpEvents => {
+                "on an A/B install, a service that fails arrives as the MCP event service_failed once, also after the connection was broken off; a root that did not start well arrives as root_fell_back, and the tool `system` tells the same after the fall back"
+            }
+            Self::RecmcpAgent => {
+                "on an A/B desktop install, the real OpenCode with the key of the release test answers five questions three times each, in a new session each, and the first tool it calls is one of this system's MCP server; without the key file the scenario is not run"
+            }
             Self::ColdFetch => {
                 "the published release medium of the distro installs through recsetup's software step with empty caches, every package part taken from the real public servers with the shipped keys and no override; a missing part or a wrong hash fails with the part's URL and HTTP status; the installed system has the receipts of the medium's default groups and boots once. Not run yet"
             }
@@ -526,7 +561,12 @@ impl ScenarioId {
             | Self::AbLock
             | Self::Session
             | Self::GuestSession
-            | Self::SuspendLock => {
+            | Self::SuspendLock
+            | Self::RecmcpMorning
+            | Self::RecmcpOneRoot
+            | Self::RecmcpLimits
+            | Self::RecmcpEvents
+            | Self::RecmcpAgent => {
                 ScenarioInput {
                     iso: None,
                     install_run: true,
@@ -598,7 +638,14 @@ impl ScenarioId {
     /// (`driver: ui`), the only kind that has the user `scenario`; every other
     /// installed-system scenario takes an install of either driver.
     pub fn needs_ui_driver(self) -> bool {
-        matches!(self, Self::Session | Self::SuspendLock)
+        matches!(
+            self,
+            Self::Session
+                | Self::SuspendLock
+                | Self::RecmcpMorning
+                | Self::RecmcpLimits
+                | Self::RecmcpAgent
+        )
     }
 
     /// Whether the scenario boots an install of the published 1.0 that it
@@ -662,7 +709,9 @@ impl ScenarioId {
     /// programs on the host; both 1.0 recupdates are static musl and run on a
     /// glibc host. cold-fetch installs the published release from the public
     /// servers: it can only run after `release publish`, so it runs by name
-    /// and in the gate's `published` level.
+    /// and in the gate's `published` level. The recmcp scenarios install
+    /// catalog programs from the internet, and recmcp-agent needs a key file;
+    /// they run by name and in the gate.
     pub fn in_test_all(self) -> bool {
         !matches!(
             self,
@@ -694,6 +743,11 @@ impl ScenarioId {
                 | Self::ChannelTrust
                 | Self::ChannelCompat10
                 | Self::UpdateBridge
+                | Self::RecmcpMorning
+                | Self::RecmcpOneRoot
+                | Self::RecmcpLimits
+                | Self::RecmcpEvents
+                | Self::RecmcpAgent
                 | Self::ColdFetch
         )
     }
