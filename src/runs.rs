@@ -216,6 +216,8 @@ pub enum Missing {
     /// No successful install run made through the install screen (`driver: ui`) of this
     /// mode and flavour, which a scenario that logs in as the user `scenario` needs.
     UiInstallRun { distro: String, mode: String, flavour: String },
+    /// No successful container product run for the distro.
+    Container { distro: String },
 }
 
 impl std::fmt::Display for Missing {
@@ -232,6 +234,9 @@ impl std::fmt::Display for Missing {
                 "{distro} has no successful {flavour} {mode} install made through the install screen (driver ui), \
                  the only kind that has the user `scenario`"
             ),
+            Self::Container { distro } => {
+                write!(f, "{distro} has no successful container product run")
+            }
         }
     }
 }

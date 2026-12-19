@@ -193,12 +193,13 @@ pub enum ScenarioId {
     RecmcpEvents,
     RecmcpAgent,
     ColdFetch,
+    Container,
 }
 
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 50] = [
+    pub const ALL: [ScenarioId; 51] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -249,6 +250,7 @@ impl ScenarioId {
         ScenarioId::RecmcpEvents,
         ScenarioId::RecmcpAgent,
         ScenarioId::ColdFetch,
+        ScenarioId::Container,
     ];
 
     /// The name the CLIs take, and the scenario's state and output key.
@@ -304,6 +306,7 @@ impl ScenarioId {
             Self::RecmcpEvents => "recmcp-events",
             Self::RecmcpAgent => "recmcp-agent",
             Self::ColdFetch => "cold-fetch",
+            Self::Container => "container",
         }
     }
 
@@ -359,6 +362,7 @@ impl ScenarioId {
             Self::RecmcpEvents => "recmcp Events",
             Self::RecmcpAgent => "recmcp Agent",
             Self::ColdFetch => "Cold Fetch",
+            Self::Container => "Container",
         }
     }
 
@@ -504,6 +508,9 @@ impl ScenarioId {
             Self::ColdFetch => {
                 "the published release medium of the distro installs through recsetup's software step with empty caches, every package part taken from the real public servers with the shipped keys and no override; a missing part or a wrong hash fails with the part's URL and HTTP status; the installed system has the receipts of the medium's default groups and boots once. Not run yet"
             }
+            Self::Container => {
+                "the AcornOCI OCI image archive matches its recorded manifest digest and loads in Podman; its container runs the contract's /etc/os-release, carries recmcp and Recipe, gives the acorn account writable /work and /var/home/acorn, and its recmcp server answers initialize and tools/list"
+            }
             Self::UpdateBridge => {
                 "a published 1.0 installed in either mode updates through the old-key-signed release asset, and a fresh 1.0 install does the same through bridge.json; the updated system follows a channel signed only by the new key; a fetched release is verified with the network off; the old recab beside the new recupdate refuses an unchecked revocation list and goes on with RECUPDATE_SKIP_REVOCATION_CHECK=1; a 1.1 ISO installs with the old key retired (its old-key-signed medium and old, new and root keys in the base), and again after its revocation online and with the parts from a local folder"
             }
@@ -618,11 +625,17 @@ impl ScenarioId {
                 install_run: false,
             },
             // Host scenarios: no VM, no ISO and no install run.
-            Self::ChannelTrust | Self::ChannelCompat10 => ScenarioInput {
+            Self::ChannelTrust | Self::ChannelCompat10 | Self::Container => ScenarioInput {
                 iso: None,
                 install_run: false,
             },
         }
+    }
+
+    /// Whether the scenario runs the AcornOCI `container` product and needs
+    /// that product in its gate level for the distros it runs on.
+    pub fn needs_container_product(self) -> bool {
+        matches!(self, Self::Container)
     }
 
     /// Whether `cargo xtask run` can boot the scenario's input for you: a
@@ -749,6 +762,7 @@ impl ScenarioId {
                 | Self::RecmcpEvents
                 | Self::RecmcpAgent
                 | Self::ColdFetch
+                | Self::Container
         )
     }
 }
