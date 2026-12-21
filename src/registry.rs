@@ -166,6 +166,7 @@ pub enum ScenarioId {
     OtherRootGuard,
     MachineStateMutable,
     MutableUpdate,
+    AppUpdate,
     InterruptedChange,
     ReleaseMedia,
     BusyboxReproducible,
@@ -199,7 +200,7 @@ pub enum ScenarioId {
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 51] = [
+    pub const ALL: [ScenarioId; 52] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -223,6 +224,7 @@ impl ScenarioId {
         ScenarioId::OtherRootGuard,
         ScenarioId::MachineStateMutable,
         ScenarioId::MutableUpdate,
+        ScenarioId::AppUpdate,
         ScenarioId::InterruptedChange,
         ScenarioId::ReleaseMedia,
         ScenarioId::BusyboxReproducible,
@@ -279,6 +281,7 @@ impl ScenarioId {
             Self::OtherRootGuard => "other-root-guard",
             Self::MachineStateMutable => "machine-state-mutable",
             Self::MutableUpdate => "mutable-update",
+            Self::AppUpdate => "app-update",
             Self::InterruptedChange => "interrupted-change",
             Self::ReleaseMedia => "release-media",
             Self::BusyboxReproducible => "busybox-reproducible",
@@ -335,6 +338,7 @@ impl ScenarioId {
             Self::OtherRootGuard => "Other Root Guard",
             Self::MachineStateMutable => "Machine State Mutable",
             Self::MutableUpdate => "Mutable Update",
+            Self::AppUpdate => "App Update",
             Self::InterruptedChange => "Interrupted Change",
             Self::ReleaseMedia => "Release Media",
             Self::BusyboxReproducible => "Busybox Reproducible",
@@ -429,6 +433,9 @@ impl ScenarioId {
             }
             Self::MutableUpdate => {
                 "on a mutable install, recupdate apply updates to a made-up next release that adds a system account and changes shipped /etc files: the new boot entry is the default and starts, the settings and the user's edited file are kept with the release's version beside it, and applying again changes nothing"
+            }
+            Self::AppUpdate => {
+                "on an A/B or a mutable install, a signed update to Firefox in a local channel is offered, kept, installed by recipe --system update firefox and still there after the restart, with the release complete and Firefox starting; an update changed after signing, with a lower number, for another program or for another release changes nothing"
             }
             Self::InterruptedChange => {
                 "on a mutable install, a recipe --system install whose power is cut early in staging, in committing and after the receipt is written is reported as interrupted after the restart; recover undoes or finishes it, the root equals the state before or after, the services are clean; recover from the install medium (--root /mnt) does the same"
@@ -594,9 +601,13 @@ impl ScenarioId {
                 iso: Some(ProductId::TestInstallBase),
                 install_run: true,
             },
-            // The release the machine-state update applies, or the guard serves:
+            // The release the machine-state update applies, or the guard serves
+            // (app-update takes its manifest alone):
             // the newest local release build.
-            Self::MachineStateUpdate | Self::MutableUpdate | Self::OtherRootGuard => ScenarioInput {
+            Self::MachineStateUpdate
+            | Self::MutableUpdate
+            | Self::AppUpdate
+            | Self::OtherRootGuard => ScenarioInput {
                 iso: Some(ProductId::Release),
                 install_run: true,
             },
@@ -696,6 +707,8 @@ impl ScenarioId {
     /// machine-state-update, mutable-update and other-root-guard need a release
     /// build (the guard also reaches GitHub through Recipe); they run by name.
     /// mutable-update also needs a mutable install (`--mode mutable`).
+    /// app-update takes a release build's manifest and downloads Firefox; it runs
+    /// by name and in the gate, once per `--mode`.
     /// machine-state-1.0 downloads and installs the published 1.0 and updates
     /// it to a release build with a higher serial; it runs by name and in the
     /// gate. busybox-reproducible
@@ -736,6 +749,7 @@ impl ScenarioId {
                 | Self::Update
                 | Self::MachineStateUpdate
                 | Self::MutableUpdate
+                | Self::AppUpdate
                 | Self::MachineState10
                 | Self::OtherRootGuard
                 | Self::BusyboxReproducible
