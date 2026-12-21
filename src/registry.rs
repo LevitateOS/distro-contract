@@ -193,6 +193,7 @@ pub enum ScenarioId {
     RecmcpLimits,
     RecmcpEvents,
     RecmcpAgent,
+    AgentMark,
     ColdFetch,
     Container,
 }
@@ -200,7 +201,7 @@ pub enum ScenarioId {
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 52] = [
+    pub const ALL: [ScenarioId; 53] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -251,6 +252,7 @@ impl ScenarioId {
         ScenarioId::RecmcpLimits,
         ScenarioId::RecmcpEvents,
         ScenarioId::RecmcpAgent,
+        ScenarioId::AgentMark,
         ScenarioId::ColdFetch,
         ScenarioId::Container,
     ];
@@ -308,6 +310,7 @@ impl ScenarioId {
             Self::RecmcpLimits => "recmcp-limits",
             Self::RecmcpEvents => "recmcp-events",
             Self::RecmcpAgent => "recmcp-agent",
+            Self::AgentMark => "agent-mark",
             Self::ColdFetch => "cold-fetch",
             Self::Container => "container",
         }
@@ -365,6 +368,7 @@ impl ScenarioId {
             Self::RecmcpLimits => "recmcp Limits",
             Self::RecmcpEvents => "recmcp Events",
             Self::RecmcpAgent => "recmcp Agent",
+            Self::AgentMark => "Agent Mark",
             Self::ColdFetch => "Cold Fetch",
             Self::Container => "Container",
         }
@@ -512,6 +516,9 @@ impl ScenarioId {
             Self::RecmcpAgent => {
                 "on an A/B desktop install, the real OpenCode with the key of the release test answers five questions three times each, in a new session each, and the first tool it calls is one of this system's MCP server; without the key file the scenario is not run"
             }
+            Self::AgentMark => {
+                "on an A/B install, a stand-in for the mark of docs/ai-accounts.md (a cgroup of root's and a check in sudo's PAM step) is probed: sudo inside and outside it, who can get in or reach in, what leaves it and what cgroup.kill ends; a report names each hole that is real"
+            }
             Self::ColdFetch => {
                 "the published release medium of the distro installs through recsetup's software step with empty caches, every package part taken from the real public servers with the shipped keys and no override; a missing part or a wrong hash fails with the part's URL and HTTP status; the installed system has the receipts of the medium's default groups and boots once. Not run yet"
             }
@@ -580,7 +587,8 @@ impl ScenarioId {
             | Self::RecmcpOneRoot
             | Self::RecmcpLimits
             | Self::RecmcpEvents
-            | Self::RecmcpAgent => {
+            | Self::RecmcpAgent
+            | Self::AgentMark => {
                 ScenarioInput {
                     iso: None,
                     install_run: true,
@@ -737,7 +745,8 @@ impl ScenarioId {
     /// servers: it can only run after `release publish`, so it runs by name
     /// and in the gate's `published` level. The recmcp scenarios install
     /// catalog programs from the internet, and recmcp-agent needs a key file;
-    /// they run by name and in the gate.
+    /// they run by name and in the gate. agent-mark measures a design that is
+    /// not built; it runs by name.
     pub fn in_test_all(self) -> bool {
         !matches!(
             self,
@@ -775,6 +784,7 @@ impl ScenarioId {
                 | Self::RecmcpLimits
                 | Self::RecmcpEvents
                 | Self::RecmcpAgent
+                | Self::AgentMark
                 | Self::ColdFetch
                 | Self::Container
         )
