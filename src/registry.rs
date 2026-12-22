@@ -194,6 +194,7 @@ pub enum ScenarioId {
     RecmcpEvents,
     RecmcpAgent,
     AgentMark,
+    AgentLook,
     ColdFetch,
     Container,
 }
@@ -201,7 +202,7 @@ pub enum ScenarioId {
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 53] = [
+    pub const ALL: [ScenarioId; 54] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -253,6 +254,7 @@ impl ScenarioId {
         ScenarioId::RecmcpEvents,
         ScenarioId::RecmcpAgent,
         ScenarioId::AgentMark,
+        ScenarioId::AgentLook,
         ScenarioId::ColdFetch,
         ScenarioId::Container,
     ];
@@ -311,6 +313,7 @@ impl ScenarioId {
             Self::RecmcpEvents => "recmcp-events",
             Self::RecmcpAgent => "recmcp-agent",
             Self::AgentMark => "agent-mark",
+            Self::AgentLook => "agent-look",
             Self::ColdFetch => "cold-fetch",
             Self::Container => "container",
         }
@@ -369,6 +372,7 @@ impl ScenarioId {
             Self::RecmcpEvents => "recmcp Events",
             Self::RecmcpAgent => "recmcp Agent",
             Self::AgentMark => "Agent Mark",
+            Self::AgentLook => "Agent Look",
             Self::ColdFetch => "Cold Fetch",
             Self::Container => "Container",
         }
@@ -519,6 +523,9 @@ impl ScenarioId {
             Self::AgentMark => {
                 "on an A/B install, a stand-in for the mark of docs/ai-accounts.md (a cgroup of root's and a check in sudo's PAM step) is probed: sudo inside and outside it, who can get in or reach in, what leaves it and what cgroup.kill ends; a report names each hole that is real"
             }
+            Self::AgentLook => {
+                "on an A/B install, a stand-in for an agent that may only look (docs/ai-accounts.md, section 14) tries to get out of its walls: to the person's service manager, the launcher, the real home, other processes, terminals and SSH; each must fail inside the walls and work without them"
+            }
             Self::ColdFetch => {
                 "the published release medium of the distro installs through recsetup's software step with empty caches, every package part taken from the real public servers with the shipped keys and no override; a missing part or a wrong hash fails with the part's URL and HTTP status; the installed system has the receipts of the medium's default groups and boots once. Not run yet"
             }
@@ -588,7 +595,8 @@ impl ScenarioId {
             | Self::RecmcpLimits
             | Self::RecmcpEvents
             | Self::RecmcpAgent
-            | Self::AgentMark => {
+            | Self::AgentMark
+            | Self::AgentLook => {
                 ScenarioInput {
                     iso: None,
                     install_run: true,
@@ -785,6 +793,7 @@ impl ScenarioId {
                 | Self::RecmcpEvents
                 | Self::RecmcpAgent
                 | Self::AgentMark
+                | Self::AgentLook
                 | Self::ColdFetch
                 | Self::Container
         )
