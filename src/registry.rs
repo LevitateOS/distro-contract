@@ -174,6 +174,8 @@ pub enum ScenarioId {
     AbHeldBack,
     AbUnhealthyOther,
     AbLock,
+    AbOlderRoot,
+    AbCombine,
     FirmwareEntryPrepopulated,
     SharedEspForeignFallback,
     LoaderRefresh,
@@ -202,7 +204,7 @@ pub enum ScenarioId {
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 54] = [
+    pub const ALL: [ScenarioId; 56] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -234,6 +236,8 @@ impl ScenarioId {
         ScenarioId::AbHeldBack,
         ScenarioId::AbUnhealthyOther,
         ScenarioId::AbLock,
+        ScenarioId::AbOlderRoot,
+        ScenarioId::AbCombine,
         ScenarioId::FirmwareEntryPrepopulated,
         ScenarioId::SharedEspForeignFallback,
         ScenarioId::LoaderRefresh,
@@ -293,6 +297,8 @@ impl ScenarioId {
             Self::AbHeldBack => "ab-held-back",
             Self::AbUnhealthyOther => "ab-unhealthy-other",
             Self::AbLock => "ab-lock",
+            Self::AbOlderRoot => "ab-older-root",
+            Self::AbCombine => "ab-combine",
             Self::FirmwareEntryPrepopulated => "firmware-entry-prepopulated",
             Self::SharedEspForeignFallback => "shared-esp-foreign-fallback",
             Self::LoaderRefresh => "loader-refresh",
@@ -352,6 +358,8 @@ impl ScenarioId {
             Self::AbHeldBack => "A/B Held Back",
             Self::AbUnhealthyOther => "A/B Unhealthy Other",
             Self::AbLock => "A/B Lock",
+            Self::AbOlderRoot => "A/B Older Root",
+            Self::AbCombine => "A/B Combine",
             Self::FirmwareEntryPrepopulated => "Firmware Entry Prepopulated",
             Self::SharedEspForeignFallback => "Shared ESP Foreign Fallback",
             Self::LoaderRefresh => "Loader Refresh",
@@ -475,6 +483,12 @@ impl ScenarioId {
             Self::AbLock => {
                 "on an A/B install, recab copy waits for a running recipe --system install, naming it, and copies after it ends; while a Recipe build runs a program in Ginux no guest descendant (CLI, guard or helper) inherits recab's lock, and after Recipe ends no process keeps it and recab copy takes it at once"
             }
+            Self::AbOlderRoot => {
+                "on an A/B install with a program of its own in each root, recab boot-other refuses the older root and copy refuses the other way (exit 21) while --older starts it; a hand change in the previous system stops a copy; a change dropped with --discard-changes stays dropped after the next Recipe install"
+            }
+            Self::AbCombine => {
+                "on an A/B install whose roots both changed, recab combine refuses a clash until --take answers it and the combined root holds every change after a restart; a combine killed during recipe replay leaves a root that cannot be started or copied over, and the next combine finishes it"
+            }
             Self::FirmwareEntryPrepopulated => {
                 "with a foreign Boot0000 first in the UEFI variables (a program that powers the VM off), the install boots; its firmware entry is first and the foreign one second and unchanged; the entry read from the VARS file is the load option for this ESP named after the OS"
             }
@@ -587,6 +601,8 @@ impl ScenarioId {
             | Self::AbHeldBack
             | Self::AbUnhealthyOther
             | Self::AbLock
+            | Self::AbOlderRoot
+            | Self::AbCombine
             | Self::Session
             | Self::GuestSession
             | Self::SuspendLock
@@ -773,6 +789,8 @@ impl ScenarioId {
                 | Self::InterruptedChange
                 | Self::AbHeldBack
                 | Self::AbLock
+                | Self::AbOlderRoot
+                | Self::AbCombine
                 | Self::FirmwareEntryPrepopulated
                 | Self::SharedEspForeignFallback
                 | Self::LoaderRefresh
