@@ -487,7 +487,7 @@ impl ScenarioId {
                 "on an A/B install with a program of its own in each root, recab boot-other refuses the older root and copy refuses the other way (exit 21) while --older starts it; a hand change in the previous system stops a copy; a change dropped with --discard-changes stays dropped after the next Recipe install"
             }
             Self::AbCombine => {
-                "on an A/B install whose roots both changed, recab combine refuses a clash until --take answers it and the combined root holds every change after a restart; a combine killed during recipe replay leaves a root that cannot be started or copied over, and the next combine finishes it"
+                "on an A/B install whose roots both changed, recab combine refuses clashes, one a program updated in one root and changed by hand in the other, until --take answers them and the combined root holds every change after a restart; a combine killed during recipe replay leaves a root that cannot be started or copied over, and the next combine finishes it"
             }
             Self::FirmwareEntryPrepopulated => {
                 "with a foreign Boot0000 first in the UEFI variables (a program that powers the VM off), the install boots; its firmware entry is first and the foreign one second and unchanged; the entry read from the VARS file is the load option for this ESP named after the OS"
