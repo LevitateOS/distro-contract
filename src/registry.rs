@@ -523,13 +523,13 @@ impl ScenarioId {
                 "on an A/B desktop install made through the install screen, claude-code, codex and opencode installed with Recipe, and Claude Code installed its maker's way, list the system's MCP server as connected with nothing else typed; over the recorded command line an ordinary account installs a program for itself, is refused for everyone without a grant, and with the named commands copies the root, installs there, starts it and restarts; the program is there and the old root is unchanged"
             }
             Self::RecmcpOneRoot => {
-                "on a mutable install, the MCP server refuses `prepare` and gives no grant for it; with `change` a program for everyone goes into the running system and is removed again, and a restart is refused while Recipe writes the system"
+                "on a mutable install, the MCP server refuses `prepare` and gives no grant for it; with `change` a program for everyone goes into the running system and is removed again, and a restart is refused while Recipe writes the system; on AcornOS also a service is started and stopped"
             }
             Self::RecmcpLimits => {
-                "on an A/B desktop install, the MCP server refuses what the grant does not cover and what it never does (protected services, programs the person can write, settings outside its list, a restart too early or during a write), and after each refusal the system is as before; what it allows takes effect, survives a firewall reload and a restart, and is in the journal"
+                "on an A/B desktop install, the MCP server refuses what the grant does not cover and what it never does (protected services, programs the person can write, settings outside its list, a restart too early or during a write), and after each refusal the system is as before; what it allows takes effect, survives a firewall reload and a restart, and is in the journal; on AcornOS with doas and OpenRC, also the service list and every action, the helper under the caller's limits and with its caller killed, `logs`, and recmcp's own record"
             }
             Self::RecmcpEvents => {
-                "on an A/B install, a service that fails arrives as the MCP event service_failed once, also after the connection was broken off; a root that did not start well arrives as root_fell_back, and the tool `system` tells the same after the fall back"
+                "on an A/B install, a service that fails arrives as the MCP event service_failed once, also after the connection was broken off; a root that did not start well arrives as root_fell_back, and the tool `system` tells the same after the fall back; on AcornOS one service fails to start and one is killed, a forged log line gives no event, and recab's fell-back.json is readable afterwards"
             }
             Self::RecmcpAgent => {
                 "on an A/B desktop install, the real OpenCode with the key of the release test answers five questions three times each, in a new session each, and the first tool it calls is one of this system's MCP server; without the key file the scenario is not run"
