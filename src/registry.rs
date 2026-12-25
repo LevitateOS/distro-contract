@@ -442,7 +442,7 @@ impl ScenarioId {
                 "on an A/B install, the shipped-settings entry gets past a broken login file with today's passwords, falls back on an empty shadow; a damaged upper boots locked; root-owned paths are removed or set aside from the upper"
             }
             Self::OtherRootGuard => {
-                "on an A/B install, recab copy and update refuse a hand-changed other root (exit 21) until --discard-changes, update with nothing newer changes nothing, a stuck root is recreated only after the guard, and a killed copy or update leaves no entry"
+                "on an A/B install, recab copy and update keep the other root's own changes, made by hand or by Recipe, and only --fresh drops them; update with nothing newer changes nothing, a stuck root is recreated, and a killed copy or update leaves no entry"
             }
             Self::MachineStateMutable => {
                 "on a mutable install, the machine-state setting changes work and survive a restart, and recab status says the system is not A/B"
@@ -466,7 +466,7 @@ impl ScenarioId {
                 "on an A/B install, a trial of the other root whose initramfs is for another kernel release restarts by itself into the default; after a role swap only the other root's entries carry the trial option; with the default on a missing entry neither does and recab started stays for repair"
             }
             Self::AbHeldBack => {
-                "on an A/B install, a trial of the other root with a service that failed nowhere before finishes but is held back (not the default); copy, update and Recipe's system changes refuse; the next start goes back; recab keep during startup makes it the default and writes the baseline when startup ends"
+                "on an A/B install, a trial of the other root with a service that failed nowhere before finishes but is held back (not the default); Recipe still installs into the other root, and the next start goes back to it; recab keep during startup makes the trial root the default and writes the baseline when startup ends"
             }
             Self::AbUnhealthyOther => {
                 "on an A/B install, an other root with a broken filesystem or an unfinished Recipe write is unhealthy after recab started: boot-other refuses with the reason, --unchecked picks it, status reads the cached checks without e2fsck"
@@ -484,10 +484,10 @@ impl ScenarioId {
                 "on an A/B install, recab copy waits for a running recipe --system install, naming it, and copies after it ends; while a Recipe build runs a program in Ginux no guest descendant (CLI, guard or helper) inherits recab's lock, and after Recipe ends no process keeps it and recab copy takes it at once"
             }
             Self::AbOlderRoot => {
-                "on an A/B install with a program of its own in each root, recab boot-other refuses the older root and copy refuses the other way (exit 21) while --older starts it; a hand change in the previous system stops a copy; a change dropped with --discard-changes stays dropped after the next Recipe install"
+                "on an A/B install, Recipe installs into a root that is behind without a question, boot-other warns that it is older and --older starts it, recab copy keeps what the other root has of its own, and copy --fresh drops for good the changes of a root that could not start"
             }
             Self::AbCombine => {
-                "on an A/B install whose roots both changed, recab combine refuses clashes, one a program updated in one root and changed by hand in the other, until --take answers them and the combined root holds every change after a restart; a combine killed during recipe replay leaves a root that cannot be started or copied over, and the next combine finishes it"
+                "on an A/B install whose roots both changed, recab copy stops at clashes, one a program updated in one root and changed by hand in the other, writes nothing until --take answers them, and the merged root holds every change after a restart; a copy killed during recipe replay leaves a root that boot-other refuses, and the next copy finishes it"
             }
             Self::FirmwareEntryPrepopulated => {
                 "with a foreign Boot0000 first in the UEFI variables (a program that powers the VM off), the install boots; its firmware entry is first and the foreign one second and unchanged; the entry read from the VARS file is the load option for this ESP named after the OS"
