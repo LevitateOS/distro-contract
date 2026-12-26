@@ -195,6 +195,10 @@ pub enum ScenarioId {
     RecmcpLimits,
     RecmcpEvents,
     RecmcpAgent,
+    Firewall,
+    FirewallUpdate,
+    FirewallContainers,
+    FirewallAgent,
     AgentMark,
     AgentLook,
     ColdFetch,
@@ -204,7 +208,7 @@ pub enum ScenarioId {
 impl ScenarioId {
     /// Every scenario, in run order. Every variant has every scenario;
     /// `test all` runs those [`in_test_all`](Self::in_test_all).
-    pub const ALL: [ScenarioId; 56] = [
+    pub const ALL: [ScenarioId; 60] = [
         ScenarioId::BuildPreflight,
         ScenarioId::TestLiveSsh,
         ScenarioId::TestInstallBase,
@@ -257,6 +261,10 @@ impl ScenarioId {
         ScenarioId::RecmcpLimits,
         ScenarioId::RecmcpEvents,
         ScenarioId::RecmcpAgent,
+        ScenarioId::Firewall,
+        ScenarioId::FirewallUpdate,
+        ScenarioId::FirewallContainers,
+        ScenarioId::FirewallAgent,
         ScenarioId::AgentMark,
         ScenarioId::AgentLook,
         ScenarioId::ColdFetch,
@@ -318,6 +326,10 @@ impl ScenarioId {
             Self::RecmcpLimits => "recmcp-limits",
             Self::RecmcpEvents => "recmcp-events",
             Self::RecmcpAgent => "recmcp-agent",
+            Self::Firewall => "firewall",
+            Self::FirewallUpdate => "firewall-update",
+            Self::FirewallContainers => "firewall-containers",
+            Self::FirewallAgent => "firewall-agent",
             Self::AgentMark => "agent-mark",
             Self::AgentLook => "agent-look",
             Self::ColdFetch => "cold-fetch",
@@ -379,6 +391,10 @@ impl ScenarioId {
             Self::RecmcpLimits => "recmcp Limits",
             Self::RecmcpEvents => "recmcp Events",
             Self::RecmcpAgent => "recmcp Agent",
+            Self::Firewall => "Firewall",
+            Self::FirewallUpdate => "Firewall Update",
+            Self::FirewallContainers => "Firewall Containers",
+            Self::FirewallAgent => "Firewall Agent",
             Self::AgentMark => "Agent Mark",
             Self::AgentLook => "Agent Look",
             Self::ColdFetch => "Cold Fetch",
@@ -534,6 +550,18 @@ impl ScenarioId {
             Self::RecmcpAgent => {
                 "on an A/B desktop install, the real OpenCode with the key of the release test answers five questions three times each, in a new session each, and the first tool it calls is one of this system's MCP server; without the key file the scenario is not run"
             }
+            Self::Firewall => {
+                "recfirewall on an installed desktop: only what its file opens answers other machines over IPv4 and IPv6; changes through MCP survive a restart and hold before the network; check, who may, the lock, SSH over SSH, large files, bridges, a broken file, recab settings"
+            }
+            Self::FirewallUpdate => {
+                "A published release with ports opened in firewalld updates to this build, on two roots or one: they are kept, nothing closed opens at any moment, and the older root still has its own"
+            }
+            Self::FirewallContainers => {
+                "Published ports and guests of the real Podman and libvirt behind recfirewall; not runnable: no recipe installs either"
+            }
+            Self::FirewallAgent => {
+                "OpenCode with a real model makes a listening service reachable for private addresses only, with the firewall tools alone (needs the model's key)"
+            }
             Self::AgentMark => {
                 "on an A/B install, a stand-in for the mark of docs/ai-accounts.md (a cgroup of root's and a check in sudo's PAM step) is probed: sudo inside and outside it, who can get in or reach in, what leaves it and what cgroup.kill ends; a report names each hole that is real"
             }
@@ -611,6 +639,8 @@ impl ScenarioId {
             | Self::RecmcpLimits
             | Self::RecmcpEvents
             | Self::RecmcpAgent
+            | Self::Firewall
+            | Self::FirewallAgent
             | Self::AgentMark
             | Self::AgentLook => {
                 ScenarioInput {
@@ -627,7 +657,7 @@ impl ScenarioId {
             // build. The published releases are downloaded and installed by the scenario;
             // machine-state-1.0 takes an install of the published 1.0 with
             // --install-run instead (`installs_published_1_0`).
-            Self::Update | Self::MachineState10 => iso(ProductId::Release),
+            Self::Update | Self::MachineState10 | Self::FirewallUpdate => iso(ProductId::Release),
             // The install medium the rescue boots with the installed disk.
             Self::InterruptedChange => ScenarioInput {
                 iso: Some(ProductId::TestInstallBase),
@@ -667,8 +697,9 @@ impl ScenarioId {
                 iso: None,
                 install_run: false,
             },
-            // Host scenarios: no VM, no ISO and no install run.
-            Self::ChannelTrust | Self::ChannelCompat10 | Self::Container => ScenarioInput {
+            // Host scenarios: no VM, no ISO and no install run. firewall-containers
+            // never runs, and says why.
+            Self::ChannelTrust | Self::ChannelCompat10 | Self::Container | Self::FirewallContainers => ScenarioInput {
                 iso: None,
                 install_run: false,
             },
@@ -701,6 +732,7 @@ impl ScenarioId {
                 | Self::RecmcpMorning
                 | Self::RecmcpLimits
                 | Self::RecmcpAgent
+                | Self::FirewallAgent
         )
     }
 
@@ -769,7 +801,10 @@ impl ScenarioId {
     /// servers: it can only run after `release publish`, so it runs by name
     /// and in the gate's `published` level. The recmcp scenarios install
     /// catalog programs from the internet, and recmcp-agent needs a key file;
-    /// they run by name and in the gate. agent-mark measures a design that is
+    /// they run by name and in the gate. firewall needs a desktop install, and
+    /// firewall-update a published release and a build above it; they run by
+    /// name and in the gate. firewall-agent needs the model's key, and
+    /// firewall-containers cannot run yet; both run by name. agent-mark measures a design that is
     /// not built; it runs by name.
     pub fn in_test_all(self) -> bool {
         !matches!(
@@ -810,6 +845,10 @@ impl ScenarioId {
                 | Self::RecmcpLimits
                 | Self::RecmcpEvents
                 | Self::RecmcpAgent
+                | Self::Firewall
+                | Self::FirewallUpdate
+                | Self::FirewallContainers
+                | Self::FirewallAgent
                 | Self::AgentMark
                 | Self::AgentLook
                 | Self::ColdFetch
