@@ -305,6 +305,11 @@ pub struct ConformanceContract {
     pub look: LookContract,
     pub sources: SourceContract,
     pub desktop: DesktopContract,
+    /// Prefer experimental Blood prebuilts (`Family::Blood`) for tools that have an
+    /// unpromoted Blood port (Blood OS). Promoted tools (`Backend::Blood`) always come
+    /// from `Family::Tools` (`rec*`), never `Family::Blood`.
+    #[serde(default)]
+    pub blood_tools: bool,
     /// Derived from `identity` when the contract loads.
     #[serde(skip)]
     pub artifacts: ArtifactNames,
