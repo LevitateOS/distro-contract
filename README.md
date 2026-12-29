@@ -67,12 +67,11 @@ adding it to the type and the file.
   them, on both install modes, so every update replaces them. recab works only
   on an A/B system.
 - `AB_DESKTOP_APP_FILES`: the files of the recab desktop app. Its launcher and
-  icon (`mode_only_app_files`) are what the release medium carries and
-  `recsetup`'s A/B boot step copies into the target, so only an A/B install
-  shows the app.
+  icon (`mode_only_app_files`) come with the package `recab-gui`, which
+  `recsetup` installs on an A/B system, so only an A/B install shows the app.
 - `MUTABLE_DESKTOP_APP_FILES`: the files of the Updater desktop app. Its launcher
-  and icon are what the release medium carries and `recsetup`'s mutable boot
-  step copies into the target, so only a mutable install shows the app.
+  and icon come with the package `updater-gui`, which `recsetup` installs on a
+  mutable system, so only a mutable install shows the app.
 - On a base-flavour system (no desktop), `recab-gui` and `updater-gui` are in
   `/usr/bin` without Qt and cannot start; with no launcher nothing offers them,
   so they are harmless.

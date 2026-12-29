@@ -365,10 +365,10 @@ pub const BASE_TOOLS: &[&str] = &["recab"];
 /// The recab app's and the Updater app's files that every system's base
 /// carries, on both install modes, as the compiled desktop apps' tree holds
 /// them: each app's program and polkit policy. The builder puts them into the
-/// system tree (`base_apps`), so `base.tar.zst` has them and every update
-/// replaces them. Without its launcher an app is offered to no one: only the
-/// matching kind of installation gets the launcher and icon, from the rest of
-/// [`AB_DESKTOP_APP_FILES`] and [`MUTABLE_DESKTOP_APP_FILES`].
+/// system tree (`base_apps`) for the systems that come from 1.3 alone. The
+/// installer puts the app that fits the install on a system as a package, with
+/// the launcher and icon of [`AB_DESKTOP_APP_FILES`] or
+/// [`MUTABLE_DESKTOP_APP_FILES`]; the other app is offered to no one.
 pub const BASE_DESKTOP_APP_FILES: &[&str] = &[
     "usr/bin/recab-gui",
     "usr/share/polkit-1/actions/org.levitateos.recab.policy",
@@ -379,10 +379,8 @@ pub const BASE_DESKTOP_APP_FILES: &[&str] = &[
 /// Every file of the recab desktop app, as the compiled desktop apps' tree
 /// holds them. The program and the policy are in every base
 /// ([`BASE_DESKTOP_APP_FILES`]); the launcher and the icon
-/// ([`mode_only_app_files`]) are what the release medium carries in recsetup's
-/// A/B-only tree (`install_tools::AB_ONLY_TREE`, at these paths below it) and
-/// the A/B boot step copies into the target: a mutable install shows no recab
-/// app.
+/// ([`mode_only_app_files`]) come with the package `recab-gui`, which recsetup
+/// installs on an A/B system only: a mutable install shows no recab app.
 pub const AB_DESKTOP_APP_FILES: &[&str] = &[
     "usr/bin/recab-gui",
     "usr/share/applications/org.levitateos.recab.desktop",
@@ -393,10 +391,9 @@ pub const AB_DESKTOP_APP_FILES: &[&str] = &[
 /// Every file of the Updater desktop app (`tools/gui/updater`), as the
 /// compiled desktop apps' tree holds them: the mirror image of
 /// [`AB_DESKTOP_APP_FILES`]. The program and the policy are in every base;
-/// the launcher and the icon are what the release medium carries in recsetup's
-/// mutable-only tree (`install_tools::MUTABLE_ONLY_TREE`) and the mutable boot
-/// step copies into the target: an A/B install shows no Updater (it updates
-/// through recab).
+/// the launcher and the icon come with the package `updater-gui`, which
+/// recsetup installs on a mutable system only: an A/B install shows no Updater
+/// (it updates through recab).
 pub const MUTABLE_DESKTOP_APP_FILES: &[&str] = &[
     "usr/bin/updater-gui",
     "usr/share/applications/org.levitateos.updater.desktop",
