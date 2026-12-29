@@ -256,7 +256,7 @@ pub(crate) fn validate(
     }
 
     check_look(&mut ck, c);
-    ck.variant_file("kconfig", "kconfig");
+    check_kernel(&mut ck, c);
     for (_, file) in branding_files(c.profile.has_desktop()) {
         ck.variant_file(file, file);
     }
@@ -264,6 +264,57 @@ pub(crate) fn validate(
     check_default_set(&mut ck, c);
     check_categories(&mut ck, c);
     ck.violations
+}
+
+fn check_kernel(ck: &mut Check, c: &ConformanceContract) {
+    let Some(from) = &c.kernel_from else {
+        ck.variant_file("kconfig", "kconfig");
+        return;
+    };
+    if !ck.name("kernel_from", from) {
+        return;
+    }
+    if from.contains(['/', '\\']) || from == "." || from == ".." {
+        ck.fail("kernel_from", format!("'{from}' must be a plain variant id"));
+        return;
+    }
+    let self_id = ck.variant_dir.file_name().and_then(|n| n.to_str());
+    if self_id == Some(from.as_str()) {
+        ck.fail("kernel_from", format!("'{from}' must not name the variant itself"));
+        return;
+    }
+    let target_manifest = ck.repo_root.join("distro/variants").join(from).join("distro.toml");
+    if !target_manifest.is_file() {
+        ck.fail(
+            "kernel_from",
+            format!("no variant '{from}' (missing {})", target_manifest.display()),
+        );
+        return;
+    }
+    let Ok(text) = std::fs::read_to_string(&target_manifest) else {
+        ck.fail("kernel_from", format!("could not read {}", target_manifest.display()));
+        return;
+    };
+    let Ok(target) = toml::from_str::<ConformanceContract>(&text) else {
+        ck.fail("kernel_from", format!("could not parse {}", target_manifest.display()));
+        return;
+    };
+    if target.kernel_from.is_some() {
+        ck.fail(
+            "kernel_from",
+            format!("'{from}' already sets kernel_from; do not chain kernel_from"),
+        );
+    }
+    if target.profile.kernel_line != c.profile.kernel_line {
+        ck.fail(
+            "kernel_from",
+            format!(
+                "kernel_line '{}' does not match '{from}' kernel_line '{}'",
+                c.profile.kernel_line.as_str(),
+                target.profile.kernel_line.as_str()
+            ),
+        );
+    }
 }
 
 

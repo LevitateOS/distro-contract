@@ -27,6 +27,11 @@ impl Variant {
     pub fn path(&self, relative: impl AsRef<Path>) -> PathBuf {
         self.dir.join(relative)
     }
+
+    /// The variant id whose kernel (pin, kconfig, and built bundle) this variant uses.
+    pub fn kernel_variant_id(&self) -> &str {
+        self.contract.kernel_from.as_deref().unwrap_or(&self.id)
+    }
 }
 
 /// Load and validate the variant `distro_id` of the checkout at `repo_root`.

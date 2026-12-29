@@ -310,6 +310,10 @@ pub struct ConformanceContract {
     /// from `Family::Tools` (`rec*`), never `Family::Blood`.
     #[serde(default)]
     pub blood_tools: bool,
+    /// Optional variant id whose kernel (pin, kconfig, and built bundle) this
+    /// variant reuses unchanged. Avoids a second pin, kconfig, or kernel build.
+    #[serde(default)]
+    pub kernel_from: Option<String>,
     /// Derived from `identity` when the contract loads.
     #[serde(skip)]
     pub artifacts: ArtifactNames,
