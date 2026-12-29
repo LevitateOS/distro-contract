@@ -467,7 +467,7 @@ impl ScenarioId {
                 "on a mutable install, recupdate apply updates to a made-up next release that adds a system account and changes shipped /etc files: the new boot entry is the default and starts, the settings and the user's edited file are kept with the release's version beside it, and applying again changes nothing"
             }
             Self::AppUpdate => {
-                "on an A/B or a mutable install, a signed update to Firefox in a local channel is offered, kept, installed by recipe --system update firefox and still there after the restart, with the release complete and Firefox starting; an update changed after signing, with a lower number, for another program or for another release changes nothing"
+                "on an A/B or a mutable install, a signed update of Firefox in a local list of program updates is found by recipe refresh system, installed by recipe --system update firefox and still there after the restart, with the release complete and Firefox starting; rec-apps and recboot update the same way; a list changed after signing, with a lower number or for another system changes nothing"
             }
             Self::InterruptedChange => {
                 "on a mutable install, a recipe --system install whose power is cut early in staging, in committing and after the receipt is written is reported as interrupted after the restart; recover undoes or finishes it, the root equals the state before or after, the services are clean; recover from the install medium (--root /mnt) does the same"
