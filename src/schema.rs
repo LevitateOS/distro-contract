@@ -163,7 +163,7 @@ pub struct PackageBaseContract {
     /// What the system wants. Both locks add the dependencies (requires and
     /// provides), so only the top-level packages are named.
     pub packages: Vec<String>,
-    /// Capabilities the image supplies itself, so the rpm lock does not pull
+    /// Capabilities the image supplies itself, so the lock does not pull
     /// a package for them (Fedora's `system-release` would add fedora-release,
     /// which ships its own os-release).
     #[serde(default)]
@@ -240,7 +240,7 @@ pub struct DesktopContract {
     /// the `rec-apps` recipe pins.
     #[serde(default)]
     pub apps_build_packages: Vec<String>,
-    /// Packages of the base distribution that no lock takes (RPM backend):
+    /// Packages of the base distribution that no lock takes:
     /// `cargo xtask base lock` and `base groups` resolve as if the repository
     /// did not have them, and take a requirement on one of their names as met
     /// by the image. For another distribution's art and look (LevitateOS:
