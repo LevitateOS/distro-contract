@@ -417,7 +417,7 @@ impl ScenarioId {
                 "with a second disk holding a Windows-type and an ext4 partition, a boot request naming either as root B is refused and both stay byte-identical; list-disks hides loops; a boot request over a killed configuration is refused; the re-run with another hostname replaces it, and the install boots with that hostname"
             }
             Self::Encrypted => {
-                "a fresh install with disk encryption and the German keymap: the partitions are LUKS2 with the expected key slots, the boot prompt shows on the screen and the serial console, refuses a wrong passphrase and asks again, takes the right one, the recovery key, and on the keyboard a passphrase set with the US layout at the second try; on A/B /var and the other root open without a prompt, recab copy and boot-other work and the other root boots with one prompt; the raw ESP holds no key"
+                "a fresh install with disk encryption and the German keymap: the partitions are LUKS2 with the expected key slots, the boot prompt shows on the screen and the serial console, refuses a wrong passphrase and asks again, takes the right one, the recovery key, and on the keyboard a passphrase set with the US layout at the second try; on A/B /var and the other root open without a prompt, recab merge and boot-other work and the other root boots with one prompt; the raw ESP holds no key"
             }
             Self::TestInstalledBoot => "the installed disk boots",
             Self::AutomatedLogin => "root logs in on the installed system",
@@ -446,7 +446,7 @@ impl ScenarioId {
                 "published releases, installed, update to this build through a signed channel and boot it"
             }
             Self::MachineState => {
-                "on an A/B install, settings changed in /etc (user and password, time zone, host name, NetworkManager, CUPS, login screen) survive restarts, recab copy and both roots, stay out of the roots' own /etc, and the overlay runs with its pinned options"
+                "on an A/B install, settings changed in /etc (user and password, time zone, host name, NetworkManager, CUPS, login screen) survive restarts, recab merge and both roots, stay out of the roots' own /etc, and the overlay runs with its pinned options"
             }
             Self::MachineStateUpdate => {
                 "on an A/B install, an update that adds a system account and changes shipped /etc files keeps the settings, adds the account to both places, shows the user's edited file as hidden; restore and reset bring back the earlier settings and the shipped file"
@@ -458,7 +458,7 @@ impl ScenarioId {
                 "on an A/B install, the shipped-settings entry gets past a broken login file with today's passwords, falls back on an empty shadow; a damaged upper boots locked; root-owned paths are removed or set aside from the upper"
             }
             Self::OtherRootGuard => {
-                "on an A/B install, recab copy and update keep the other root's own changes, made by hand or by Recipe, and only --fresh drops them; update with nothing newer changes nothing, a stuck root is recreated, and a killed copy or update leaves no entry"
+                "on an A/B install, recab merge and update keep the other root's own changes, made by hand or by Recipe, and only copy --fresh drops them; update with nothing newer changes nothing, a stuck root is recreated, and a killed copy or update leaves no entry"
             }
             Self::MachineStateMutable => {
                 "on a mutable install, the machine-state setting changes work and survive a restart, and recab status says the system is not A/B"
@@ -500,10 +500,10 @@ impl ScenarioId {
                 "on an A/B install, recab copy waits for a running recipe --system install, naming it, and copies after it ends; while a Recipe build runs a program in Ginux no guest descendant (CLI, guard or helper) inherits recab's lock, and after Recipe ends no process keeps it and recab copy takes it at once"
             }
             Self::AbOlderRoot => {
-                "on an A/B install, Recipe installs into a root that is behind without a question, boot-other warns that it is older and --older starts it, recab copy keeps what the other root has of its own, and copy --fresh drops for good the changes of a root that could not start"
+                "on an A/B install, Recipe installs into a root that is behind without a question, boot-other warns that it is older and --older starts it, recab merge keeps what the other root has of its own, and recab copy --fresh drops for good the changes of a root that could not start"
             }
             Self::AbCombine => {
-                "on an A/B install whose roots both changed, recab copy stops at clashes, one a program updated in one root and changed by hand in the other, writes nothing until --take answers them, and the merged root holds every change after a restart; a copy killed during recipe replay leaves a root that boot-other refuses, and the next copy finishes it"
+                "on an A/B install whose roots both changed, recab merge stops at clashes, one a program updated in one root and changed by hand in the other, writes nothing until --take answers them, and the merged root holds every change after a restart; a merge killed during recipe replay leaves a root that boot-other refuses, and the next merge finishes it"
             }
             Self::FirmwareEntryPrepopulated => {
                 "with a foreign Boot0000 first in the UEFI variables (a program that powers the VM off), the install boots; its firmware entry is first and the foreign one second and unchanged; the entry read from the VARS file is the load option for this ESP named after the OS"
