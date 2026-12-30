@@ -17,8 +17,9 @@ pub struct DistroIdentity {
     /// `os_id` in capitals; derived when the contract loads (not in the file).
     #[serde(skip)]
     pub iso_label: String,
-    /// The release's version name (`1.0`, `1.1`, ...), chosen by the owner per
-    /// release; os-release `VERSION_ID` and the release manifest's `version`.
+    /// The release's version name (`MAJOR.MINOR.PATCH`, e.g. `1.4.1`, `1.5.0`),
+    /// chosen by the owner per release; os-release `VERSION_ID` and the release
+    /// manifest's `version`. The rule is in `docs/release-runbook.md`, section 1.
     pub os_version: String,
     /// The release's serial: a whole number from 1 that the owner raises by
     /// hand for every release and that never goes down. Installed systems
